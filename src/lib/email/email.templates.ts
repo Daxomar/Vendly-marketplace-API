@@ -21,10 +21,13 @@ export const verificationEmailTemplate = ({ name, url }: { name?: string; url: s
      ${button(url, "Verify email")}`
   );
 
+// Used for "forgot password" AND for accounts Vendly created for someone
+// (new admins, vendors taking over their account), so the wording fits both.
 export const resetPasswordEmailTemplate = ({ name, url }: { name?: string; url: string }) =>
   layout(
-    "Reset your password",
+    "Set your password",
     `<p>Hi ${name || "there"},</p>
-     <p>We received a request to reset your password. If this wasn't you, you can ignore this email.</p>
-     ${button(url, "Reset password")}`
+     <p>Use the button below to choose a new password for your Vendly account. The link expires in 1 hour.</p>
+     <p>If you didn't expect this email, you can ignore it.</p>
+     ${button(url, "Set password")}`
   );

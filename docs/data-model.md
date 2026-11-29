@@ -27,7 +27,7 @@ Category (platform-wide) ── Product
 5. **Reseller sets prices** (optional) → `ResellerPrice` per variant. No record = sells at basePrice.
 6. **Customer buys** from the store link → order with price snapshots (Stage 4).
 
-## Collections (Stage 1)
+## Collections (Stages 1–2)
 
 ### Better Auth (managed by Better Auth)
 `user` { id, name, email, emailVerified, role, banned, phoneNumber } · `session` · `account` · `verification`
@@ -78,7 +78,7 @@ resellerId (unique) · branding { storeName, tagline, logoUrl, logoPublicId, the
 contact { whatsapp, instagram, tiktok } · isActive
 
 ### Category (platform-wide)
-name · slug (unique) · parentId · attributeTemplate [{ key, label, type, options, required }] · sortOrder · isActive
+name · slug (unique) · parentId · storeLabel ("Gadgets": default name for new stores) · attributeTemplate [{ key, label, type, options, required }] · sortOrder · isActive
 
 ### Product (belongs to one vendor)
 vendorId · title · slug (unique per vendor) · categoryId · brand · description ·

@@ -47,6 +47,21 @@ and only start Redis: `docker compose up -d redis`.
 
 `npm run seed` wipes and reloads the local database every time you run it.
 
+## Automated tests
+
+```bash
+npm test
+```
+Runs every check (sign-up, roles, admin tools, joining vendors, store prices, caching…) in about
+15 seconds against a **separate test database**, so your seed data is untouched. Docker must be running.
+
+## The first admin on a real server
+
+`npm run seed` wipes the database, so never run it on a real server. Instead:
+```bash
+npm run create-admin -- --email you@vendly.com --name "Your Name"
+```
+
 ## Try it
 
 Import **`postman/vendly-api.postman_collection.json`** into Postman or Thunder Client. Sign in
@@ -72,6 +87,8 @@ On startup the API prints which of these are on.
 |---|---|
 | `npm run dev` | API with hot reload |
 | `npm run seed` | wipe + load test data |
+| `npm test` | automated tests (separate database) |
+| `npm run create-admin -- --email … --name …` | first admin on a new server |
 | `npm run typecheck` | TypeScript check |
 | `npm run build` / `npm start` | production build / run |
 | `npm run gen:secret` | random secret for `BETTER_AUTH_SECRET` |
