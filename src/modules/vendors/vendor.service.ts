@@ -6,6 +6,8 @@ import { generateVendorCode } from "../../utils/codes.js";
 import { uniqueSlug } from "../../utils/slug.js";
 import { badRequest, notFound } from "../../utils/AppError.js";
 import { logger } from "../../lib/logger.js";
+import { invalidateVendorStores } from "../store/storeCache.js";
+import { sendSetPasswordLink, getUserOrThrow } from "../admins/admin.service.js";
 
 type CreateVendorInput = {
   ownerName: string;
@@ -101,9 +103,25 @@ export async function setVendorStatus(vendorId: string, status: "approved" | "su
   }
   await vendor.save();
 
-  // Stage 2: clear cached store lookups here, so a suspended vendor's
-  // products disappear from resellers' stores immediately.
+  // Clear cached store lookups, so a suspended vendor's products disappear
+  // from every reseller's store immediately (and come back on approval)
+  await invalidateVendorStores(vendor._id);
   return vendor;
+}
+
+// Hands a Vendly-managed account over to the vendor: emails them a link to
+// set their own password, and records that they now run it. Admins can
+// still act as the vendor afterwards if they need help.
+export async function handOverVendor(vendorId: string) {
+  const vendor = await VendorProfile.findById(vendorId);
+  if (!vendor) throw notFound("VENDOR_NOT_FOUND", "Vendor not found");
+
+  const user = await getUserOrThrow(vendor.userId);
+  await sendSetPasswordLink(user.email);
+
+  vendor.managedByAdmin = false;
+  await vendor.save();
+  return { vendor, sentTo: user.email };
 }
 
 function escapeRegex(text: string) {

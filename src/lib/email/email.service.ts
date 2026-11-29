@@ -22,5 +22,5 @@ export async function sendVerificationEmail({ to, name, url }: { to: string; nam
 }
 
 export async function sendResetPasswordEmail({ to, name, url }: { to: string; name?: string; url: string }) {
-  await send({ to, subject: "Reset your Vendly password", html: resetPasswordEmailTemplate({ name, url }), link: url });
+  await send({ to, subject: "Set your Vendly password", html: resetPasswordEmailTemplate({ name, url }), link: url });
 }

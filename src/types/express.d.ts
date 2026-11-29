@@ -21,6 +21,17 @@ declare global {
       reseller?: any;
       vendor?: any;
 
+      // Set by resolveStore on public store routes: which store this is
+      store?: {
+        resellerId: string;
+        resellerCode: string;
+        membershipId: string;
+        vendorId: string;
+        storeSlug: string;
+        storeTitle: string;
+        branding: any;
+      };
+
       // Set by validate(): the parsed, cleaned input
       validated?: {
         body?: any;

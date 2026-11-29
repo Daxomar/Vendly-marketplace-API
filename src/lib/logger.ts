@@ -3,6 +3,8 @@
 type Details = Record<string, unknown>;
 
 function write(level: "info" | "warn" | "error", message: string, details?: Details) {
+  // Keep test output readable: only warnings and errors while tests run
+  if (process.env.NODE_ENV === "test" && level === "info") return;
   const time = new Date().toISOString();
   const line = `[${time}] ${level.toUpperCase()} ${message}`;
   const out = level === "error" ? console.error : level === "warn" ? console.warn : console.log;

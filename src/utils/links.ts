@@ -1,0 +1,12 @@
+// Public links the frontend serves. Built in one place so the format can
+// change without hunting through services.
+import { env } from "../config/env.js";
+
+// A reseller's store: vendly.com/s/AMA42/gadgets
+export const storeUrl = (resellerCode: string, storeSlug: string) => `${env.FRONTEND_URL}/s/${resellerCode}/${storeSlug}`;
+
+// A reseller's page listing all their stores: vendly.com/s/AMA42
+export const resellerHubUrl = (resellerCode: string) => `${env.FRONTEND_URL}/s/${resellerCode}`;
+
+// A vendor's join link for resellers: vendly.com/join/TECHHUB
+export const joinUrl = (vendorCode: string) => `${env.FRONTEND_URL}/join/${vendorCode}`;

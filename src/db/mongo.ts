@@ -23,6 +23,10 @@ export async function connectMongo() {
 }
 
 export async function disconnectMongo() {
+  // Better Auth builds its own indexes in the background when it starts.
+  // Short scripts (seed, create-admin) finish fast, so give those a moment
+  // to complete instead of cutting them off mid-build.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
   await mongoose.disconnect();
   await mongoClient.close();
 }
