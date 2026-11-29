@@ -21,14 +21,23 @@ src/
 │   └── admin.routes.ts
 ├── modules/             one folder per business domain
 │   ├── profiles/        /me, reseller profile + store branding, vendor profile
-│   ├── vendors/         admin: create, list, approve/suspend vendors
+│   ├── vendors/         admin: create, list, approve/suspend, hand over vendors
+│   ├── resellers/       admin: list, suspend resellers
+│   ├── admins/          admin accounts + "set your password" links
+│   ├── memberships/     resellers joining vendors = their stores
+│   ├── directory/       public vendor directory
+│   ├── store/           public store pages + the Redis store cache
 │   └── catalog/         categories (products arrive in Stage 3)
 ├── models/              Mongoose schemas (see docs/data-model.md)
 ├── middleware/          requireAuth, requireRole, loadReseller, loadVendor, validate, rate limits, errors
 ├── lib/                 wrappers for outside services: email, cloudinary, logger
 ├── utils/               AppError, respond, codes, slug, money
 ├── types/express.d.ts   what our middleware adds to req
-└── scripts/seed.ts      test data
+└── scripts/
+    ├── seed.ts          npm run seed (wipe + load test data)
+    ├── seedData.ts      the test data itself (shared with the tests)
+    └── createAdmin.ts   npm run create-admin (first admin on a new server)
+tests/                   npm test (separate test database, see below)
 ```
 
 ## How a request flows
@@ -78,13 +87,24 @@ Any error thrown anywhere ends up in `middleware/errorHandler.ts`, which always 
 ## Redis
 
 Used for fast, temporary data only. MongoDB is always the source of truth.
-- Stage 2: cache of store lookups (`/s/{resellerCode}/{storeSlug}`)
+- ✅ Store lookups: `store:{RESELLERCODE}:{storeslug}`, 5 minutes (`modules/store/storeCache.ts`).
+  Cleared on: branding change (all the reseller's stores), store rename or leave (that store),
+  reseller or vendor status change (all affected stores), and `npm run seed` (everything).
+  If Redis is down, stores still load from MongoDB.
 - Stage 4: background jobs (release unpaid stock, commission holding period, emails) and a
   lock so a Paystack webhook is never processed twice
+
+## Tests
+
+`npm test` runs everything in `tests/` against a **separate database** (`vendly_test`, Redis db 15),
+so your seed data is never touched. Each test file loads the same seed data you use by hand
+(`scripts/seedData.ts`), then drives the API like a browser would (`tests/helpers.ts`: `signIn`,
+`newClient`). Emails are captured instead of sent, so tests can follow verification and
+"set your password" links.
 
 ## Stages
 
 1. ✅ Structure, auth, profiles, admin vendor management, seed
-2. Tenancy: join/leave vendors, reseller stores, public store endpoints, Redis store cache
+2. ✅ Joining vendors, reseller stores, public stores + directory, Redis store cache, admin tools, tests
 3. Catalogue: vendor products + variants + images, reseller prices
 4. Orders and money: cart quote, checkout, Paystack, delivery, commissions, payouts

@@ -8,6 +8,7 @@ import { loadVendor } from "../middleware/loadVendor.js";
 import { generalLimiter } from "../middleware/rateLimiters.js";
 import { validate } from "../middleware/validate.js";
 import * as profileController from "../modules/profiles/profile.controller.js";
+import * as membershipController from "../modules/memberships/membership.controller.js";
 import { updateVendorProfileSchema } from "../modules/profiles/profile.validation.js";
 
 const router = Router();
@@ -16,5 +17,8 @@ router.use(generalLimiter, requireAuth, requireRole("vendor"), loadVendor);
 
 router.get("/profile", profileController.getVendorProfile);
 router.patch("/profile", validate({ body: updateVendorProfileSchema }), profileController.updateVendorProfile);
+
+// Who sells my products
+router.get("/resellers", membershipController.listVendorResellers);
 
 export default router;

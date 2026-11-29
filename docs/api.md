@@ -1,4 +1,4 @@
-# API reference (Stage 1)
+# API reference (Stages 1–2)
 
 Base URL locally: `http://localhost:5000`
 
@@ -43,12 +43,31 @@ These responses come from Better Auth, so they don't use the `{ success, data }`
 |---|---|---|
 | GET | `/api/v1/me` | `{ user, role: "reseller" \| "vendor" \| "admin", profile, impersonatedBy }`. The frontend calls this after login to choose the dashboard |
 
-## Public
+## Public (no login)
 
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/health` | `{ ok: true }` |
 | GET | `/api/v1/categories` | active categories |
+| GET | `/api/v1/vendors?search=&category=` | **Vendor directory** (landing page): approved vendors, product counts, join links. No prices |
+| GET | `/api/v1/vendors/:slug` | One vendor + up to 8 sample product photos. No prices |
+
+### Stores (what customers see)
+
+A store = one reseller + one vendor: `/s/{resellerCode}/{storeSlug}` on the frontend.
+Prices shown = the reseller's price where set, otherwise the base price.
+Never returned: vendor names, `vendorPrice`, `basePrice`, reseller profit.
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/v1/store/:resellerCode` | The reseller's open stores with their links (one link for an Instagram bio) |
+| GET | `/api/v1/store/:resellerCode/:storeSlug` | Store title, branding, contact, categories |
+| GET | `/api/v1/store/:resellerCode/:storeSlug/products?category=&q=&page=&limit=` | Products with variants: `price`, `available`, `priceFrom`, `inStock` |
+| GET | `/api/v1/store/:resellerCode/:storeSlug/products/:productSlug` | One product |
+
+Store errors: `404 STORE_NOT_FOUND` (no such link) · `403 STORE_UNAVAILABLE` (reseller or vendor
+suspended, or the reseller left that vendor) · `404 PRODUCT_NOT_FOUND`.
+Store lookups are cached in Redis for 5 minutes and cleared the moment anything about the store changes.
 
 ## Reseller (`/api/v1/reseller`, role `user`)
 
@@ -61,12 +80,25 @@ These responses come from Better Auth, so they don't use the `{ success, data }`
 
 Theme presets: `emerald`, `midnight`, `sunset`, `ocean`, `rose`, `gold`.
 
+**Vendors and stores**
+
+| Method | Path | Body / query |
+|---|---|---|
+| GET | `/vendors?search=&category=` | Every approved vendor, each with `joined`, `canJoin` and (if joined) its `store` |
+| POST | `/memberships` | `{ vendorCode: "TECHHUB" }` (join link) **or** `{ vendorId }` (directory). Auto-approved. `201` = new store, `200` = already joined |
+| GET | `/stores` | My stores: `storeSlug`, `storeTitle`, `storeUrl`, `isOpen`, the vendor |
+| PATCH | `/stores/:membershipId` | `{ storeSlug?, storeTitle? }`: rename. `409 STORE_SLUG_TAKEN` if the link is used by another of my stores |
+| DELETE | `/stores/:membershipId` | Leave the vendor. Rejoining later restores the same link |
+
+New stores are named from the vendor's main category: TechHub (Phones & Accessories) → `gadgets`, "Ama's Gadgets".
+
 ## Vendor (`/api/v1/vendor`, role `vendor`, approved only)
 
 | Method | Path | Body |
 |---|---|---|
 | GET | `/profile` | |
 | PATCH | `/profile` | `{ description?, contact?: {...}, pickupLocation?: { address?, area?, city? }, payoutDetails? }` |
+| GET | `/resellers` | Who sells my products: reseller name, code, store title, joined date |
 
 ## Admin (`/api/v1/admin`, role `admin`)
 
@@ -75,9 +107,23 @@ Theme presets: `emerald`, `midnight`, `sunset`, `ocean`, `rose`, `gold`.
 | POST | `/vendors` | `{ ownerName, email, password?, businessName, description?, phone?, categoryIds?, pickupLocation?, approve? (default true) }` |
 | GET | `/vendors` | `?status=pending\|approved\|suspended&search=&page=1&limit=20` |
 | GET | `/vendors/:vendorId` | |
-| PATCH | `/vendors/:vendorId/status` | `{ status: "approved" \| "suspended" \| "pending" }`. First approval generates the `vendorCode` |
+| PATCH | `/vendors/:vendorId/status` | `{ status: "approved" \| "suspended" \| "pending" }`. First approval generates the `vendorCode`. Suspending closes all stores selling this vendor at once |
+| POST | `/vendors/:vendorId/handover` | Emails the vendor a "set your password" link (1 hour) and sets `managedByAdmin: false` |
+| GET | `/resellers?status=&search=` | Resellers (search by name, email or code) with `storeCount` |
+| PATCH | `/resellers/:resellerId/status` | `{ status: "active" \| "suspended" }`. Suspended resellers can't use their dashboard; their stores close |
+| GET | `/admins` | Admin accounts |
+| POST | `/admins` | `{ name, email }`: creates an admin, who gets a "set your password" email |
 
-Leave `password` out when Vendly manages the vendor: admins act as the vendor through impersonation.
+Leave `password` out when Vendly manages the vendor: admins act as the vendor through impersonation,
+and hand the account over later.
+
+### The first admin on a new server
+
+```bash
+npm run create-admin -- --email you@vendly.com --name "Your Name"
+```
+Never wipes anything and is safe to repeat. The new admin gets a "set your password" link
+(printed in the terminal if email isn't configured). After that, admins add admins from the dashboard.
 
 ## Error codes you'll see
 
@@ -87,6 +133,11 @@ Leave `password` out when Vendly manages the vendor: admins act as the vendor th
 | `INSUFFICIENT_PERMISSIONS` | 403 | wrong role for the route |
 | `ACCOUNT_SUSPENDED` | 403 | reseller or vendor suspended |
 | `VENDOR_NOT_APPROVED` | 403 | vendor still pending |
+| `STORE_NOT_FOUND` / `STORE_UNAVAILABLE` | 404 / 403 | see Stores |
+| `VENDOR_NOT_FOUND` | 404 | join code wrong, or vendor not approved |
+| `MEMBERSHIP_BLOCKED` | 403 | Vendly blocked this reseller from this vendor |
+| `STORE_SLUG_TAKEN` | 409 | rename to a link already used by another of your stores |
+| `EMAIL_IN_USE` / `ALREADY_ADMIN` | 409 | creating an admin |
 | `VALIDATION_ERROR` | 400 | bad input; `details` lists `{ field, message }` |
 | `INVALID_ID` | 400 | malformed id |
 | `DUPLICATE` | 409 | unique value already used |

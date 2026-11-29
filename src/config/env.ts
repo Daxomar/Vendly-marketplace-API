@@ -54,7 +54,7 @@ export const env = {
   PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY || "",
 
   // Business settings. Money is always in pesewas (₵1.00 = 100).
-  STOCK_RESERVATION_MINUTES: num(process.env.STOCK_RESERVATION_MINUTES, 30),
+  STOCK_RESERVATION_MINUTES: num(process.env.STOCK_RESERVATION_MINUTES, 15),
   COMMISSION_HOLD_HOURS: num(process.env.COMMISSION_HOLD_HOURS, 24),
   WITHDRAWAL_FEE_PESEWAS: num(process.env.WITHDRAWAL_FEE_PESEWAS, 0),
   MIN_WITHDRAWAL_PESEWAS: num(process.env.MIN_WITHDRAWAL_PESEWAS, 0),

@@ -18,6 +18,11 @@ export async function getVendor(req: Request, res: Response) {
   ok(res, await vendorService.getVendor(req.validated.params.vendorId));
 }
 
+// POST /api/v1/admin/vendors/:vendorId/handover
+export async function handOverVendor(req: Request, res: Response) {
+  ok(res, await vendorService.handOverVendor(req.validated.params.vendorId));
+}
+
 // PATCH /api/v1/admin/vendors/:vendorId/status
 export async function setVendorStatus(req: Request, res: Response) {
   ok(res, await vendorService.setVendorStatus(req.validated.params.vendorId, req.body.status));

@@ -4,6 +4,7 @@
 import { ResellerProfile, VendorProfile, StoreConfig } from "../../models/index.js";
 import { generateResellerCode } from "../../utils/codes.js";
 import { notFound } from "../../utils/AppError.js";
+import { invalidateResellerStores } from "../store/storeCache.js";
 
 type AuthUser = { id: string; name: string; email: string; phoneNumber?: string | null };
 
@@ -94,6 +95,9 @@ export async function updateStoreConfig(resellerId: string, input: any) {
   }
   const config = await StoreConfig.findOneAndUpdate({ resellerId }, { $set: set }, { returnDocument: "after", runValidators: true });
   if (!config) throw notFound("STORE_CONFIG_NOT_FOUND", "Store settings not found");
+
+  // Branding is shown on all their stores, so refresh every cached store
+  await invalidateResellerStores(resellerId);
   return config;
 }
 

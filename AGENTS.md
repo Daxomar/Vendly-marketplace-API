@@ -16,7 +16,9 @@ Stack: Express 5 + TypeScript (light) + MongoDB/Mongoose + Better Auth + Redis +
 - `docker compose up -d`: start MongoDB (replica set) + Redis locally
 - `npm run dev`: API with hot reload on http://localhost:5000
 - `npm run seed`: wipe local DB and load test data (prints logins)
+- `npm test`: automated tests (separate `vendly_test` database; never touches seed data)
 - `npm run typecheck`: TypeScript check, run before every commit
+- `npm run create-admin -- --email x --name "Y"`: first admin on a new server (never wipes)
 - `npm run build` / `npm start`: production build and run
 
 ## Structure
@@ -35,7 +37,8 @@ Stack: Express 5 + TypeScript (light) + MongoDB/Mongoose + Better Auth + Redis +
 | service | business rules, DB queries, throw `AppError` | read `req` / `res` |
 | model | schema, indexes, small validation hooks | call services |
 
-A new endpoint = Zod schema (validation.ts) + service function + small controller + one line in a routes file.
+A new endpoint = Zod schema (validation.ts) + service function + small controller + one line in a routes file
++ a test in `tests/` + a request in `postman/vendly-api.postman_collection.json`.
 
 ## Handler pattern
 ```ts
@@ -64,6 +67,10 @@ No try/catch in controllers: Express 5 sends thrown errors to `middleware/errorH
 - No "system reseller": a store needs a valid resellerCode + storeSlug, or it 404s.
 - Never commit `.env`. New env vars go in `.env.example` AND `src/config/env.ts`.
 - Redis holds temporary things only (cache, jobs, locks). MongoDB is the source of truth.
+- Anything that changes what a store shows (branding, membership, reseller/vendor status) must clear the
+  store cache: use the helpers in `modules/store/storeCache.ts`.
+- Customers never see vendor names, `vendorPrice`, `basePrice` or reseller profit. Price rules live in
+  `utils/pricing.ts` only.
 
 ## Style
 - TypeScript stays light (`strict: false`, like StreamSell). Type function inputs; use `any` rather than fighting the compiler. Readability first.
@@ -78,3 +85,4 @@ No try/catch in controllers: Express 5 sends thrown errors to `middleware/errorH
 - **Variant** = the buyable unit (e.g. 128GB / Black). Prices and stock live here.
 - **vendorPrice** = what the vendor receives. **basePrice** = what resellers see as base.
 - **resellerCode** = in store links. **vendorCode** = in join links only.
+- **storeSlug** = the second half of a store link (`/s/AMA42/gadgets`), unique per reseller.

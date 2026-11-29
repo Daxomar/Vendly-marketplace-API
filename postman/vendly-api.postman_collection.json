@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Vendly API",
-    "description": "Stage 1. Run `npm run seed` first. Sign in with a seed login (the cookie is kept automatically), then try the folder for that role. Use Sign out before switching accounts.",
+    "description": "Stages 1–2. Run `npm run seed` first. Sign in with a seed login (the cookie is kept), then use the folder for that role. Sign out before switching accounts. Requests marked (saves …) store ids from their response into your environment for the requests after them.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -20,14 +20,23 @@
     {
       "key": "userId",
       "value": ""
+    },
+    {
+      "key": "membershipId",
+      "value": ""
+    },
+    {
+      "key": "resellerId",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "0. Health",
+      "name": "0. Public",
       "item": [
         {
           "name": "Health",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -48,7 +57,8 @@
           }
         },
         {
-          "name": "Categories (public)",
+          "name": "Categories",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -69,6 +79,55 @@
               ]
             }
           }
+        },
+        {
+          "name": "Vendor directory",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendors"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Vendor page: TechHub",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendors/techhub",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendors",
+                "techhub"
+              ]
+            }
+          }
         }
       ]
     },
@@ -77,6 +136,7 @@
       "item": [
         {
           "name": "Sign in: admin",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -114,6 +174,7 @@
         },
         {
           "name": "Sign in: vendor TechHub",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -151,6 +212,7 @@
         },
         {
           "name": "Sign in: reseller Ama",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -188,6 +250,7 @@
         },
         {
           "name": "Sign in: reseller Kofi",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -225,6 +288,7 @@
         },
         {
           "name": "Sign up: new reseller",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -263,6 +327,7 @@
         },
         {
           "name": "Resend verification email",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -299,6 +364,7 @@
         },
         {
           "name": "Request password reset",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -334,30 +400,46 @@
           }
         },
         {
-          "name": "Get session",
+          "name": "Set new password (token from the link)",
+          "event": [],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
               {
                 "key": "Origin",
                 "value": "{{frontendUrl}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/auth/get-session",
+              "raw": "{{baseUrl}}/api/auth/reset-password",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "auth",
-                "get-session"
+                "reset-password"
               ]
-            }
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"NewPass123!\",\n  \"token\": \"PASTE_TOKEN_FROM_LINK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The token is the last part of the link's path: /api/auth/reset-password/<token>?..."
           }
         },
         {
           "name": "Me (who am I?)",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -381,6 +463,7 @@
         },
         {
           "name": "Sign out",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -422,6 +505,7 @@
       "item": [
         {
           "name": "My profile",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -446,6 +530,7 @@
         },
         {
           "name": "Update profile + payout details",
+          "event": [],
           "request": {
             "method": "PATCH",
             "header": [
@@ -483,6 +568,7 @@
         },
         {
           "name": "My store branding",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -507,6 +593,7 @@
         },
         {
           "name": "Update store branding",
+          "event": [],
           "request": {
             "method": "PATCH",
             "header": [
@@ -544,6 +631,7 @@
         },
         {
           "name": "Try to change balance (ignored)",
+          "event": [],
           "request": {
             "method": "PATCH",
             "header": [
@@ -579,6 +667,223 @@
             },
             "description": "Protected fields are stripped by validation, so nothing changes."
           }
+        },
+        {
+          "name": "Browse vendors (joined / not joined)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/vendors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "vendors"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Join TechHub by code (saves membershipId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves ids from this response into variables, so the next requests can use them",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.membershipId !== undefined) pm.environment.set(\"membershipId\", json.data && json.data.membershipId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/memberships",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "memberships"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendorCode\": \"TECHHUB\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "201 = new store, 200 = already joined."
+          }
+        },
+        {
+          "name": "Join StyleCo by code",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/memberships",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "memberships"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendorCode\": \"STYLECO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "My stores (saves membershipId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves ids from this response into variables, so the next requests can use them",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data[0] && json.data[0].membershipId !== undefined) pm.environment.set(\"membershipId\", json.data && json.data[0] && json.data[0].membershipId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/stores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "stores"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rename a store",
+          "event": [],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/stores/{{membershipId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "stores",
+                "{{membershipId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeSlug\": \"campus-tech\",\n  \"storeTitle\": \"Campus Tech\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Leave a store",
+          "event": [],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/stores/{{membershipId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "stores",
+                "{{membershipId}}"
+              ]
+            },
+            "description": "Rejoin with the join request to get the same link back."
+          }
         }
       ]
     },
@@ -587,6 +892,7 @@
       "item": [
         {
           "name": "My vendor profile",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -611,6 +917,7 @@
         },
         {
           "name": "Update vendor profile",
+          "event": [],
           "request": {
             "method": "PATCH",
             "header": [
@@ -645,6 +952,31 @@
               }
             }
           }
+        },
+        {
+          "name": "Who sells my products",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/resellers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "resellers"
+              ]
+            }
+          }
         }
       ]
     },
@@ -653,6 +985,7 @@
       "item": [
         {
           "name": "List vendors",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -690,7 +1023,21 @@
           }
         },
         {
-          "name": "Create vendor (managed, no password)",
+          "name": "Create vendor, managed (saves vendorId, userId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves ids from this response into variables, so the next requests can use them",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data._id !== undefined) pm.environment.set(\"vendorId\", json.data && json.data._id);",
+                  "if (json.data && json.data.userId !== undefined) pm.environment.set(\"userId\", json.data && json.data.userId);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -723,12 +1070,12 @@
                   "language": "json"
                 }
               }
-            },
-            "description": "Copy the returned _id into the vendorId variable and userId into the userId variable."
+            }
           }
         },
         {
           "name": "Get vendor",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -754,6 +1101,7 @@
         },
         {
           "name": "Suspend vendor",
+          "event": [],
           "request": {
             "method": "PATCH",
             "header": [
@@ -793,6 +1141,7 @@
         },
         {
           "name": "Approve vendor",
+          "event": [],
           "request": {
             "method": "PATCH",
             "header": [
@@ -832,6 +1181,7 @@
         },
         {
           "name": "Act as vendor (impersonate)",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -865,11 +1215,12 @@
                 }
               }
             },
-            "description": "After this, the Vendor folder requests run as that vendor. GET /me shows impersonatedBy."
+            "description": "After this, the Vendor folder runs as that vendor. GET /me shows impersonatedBy."
           }
         },
         {
           "name": "Stop acting as vendor",
+          "event": [],
           "request": {
             "method": "POST",
             "header": [
@@ -906,7 +1257,237 @@
           }
         },
         {
+          "name": "Hand vendor account over",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/vendors/{{vendorId}}/handover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "vendors",
+                "{{vendorId}}",
+                "handover"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sends the vendor a 'set your password' link (printed in the API terminal if email is off)."
+          }
+        },
+        {
+          "name": "List resellers (saves resellerId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves ids from this response into variables, so the next requests can use them",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data[0] && json.data[0]._id !== undefined) pm.environment.set(\"resellerId\", json.data && json.data[0] && json.data[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/resellers?search=AMA42",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "resellers"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "AMA42"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspend reseller",
+          "event": [],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/resellers/{{resellerId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "resellers",
+                "{{resellerId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Their dashboard locks and their stores show STORE_UNAVAILABLE."
+          }
+        },
+        {
+          "name": "Reactivate reseller",
+          "event": [],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/resellers/{{resellerId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "resellers",
+                "{{resellerId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List admins",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/admins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "admins"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add an admin",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/admins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "admins"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Second Admin\",\n  \"email\": \"second@vendly.local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "They get a 'set your password' link."
+          }
+        },
+        {
           "name": "List all users (Better Auth)",
+          "event": [],
           "request": {
             "method": "GET",
             "header": [
@@ -931,6 +1512,214 @@
                   "key": "limit",
                   "value": "50"
                 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Store (customer view, no login needed)",
+      "item": [
+        {
+          "name": "Ama's stores (hub)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Store: Ama's Gadgets",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42",
+                "gadgets"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Store products",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products?page=1&limit=24",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42",
+                "gadgets",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "24"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Store search: samsung",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products?q=samsung",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42",
+                "gadgets",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "samsung"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Product: iPhone 15 (Ama's prices)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products/iphone-15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42",
+                "gadgets",
+                "products",
+                "iphone-15"
+              ]
+            },
+            "description": "128GB Black shows Ama's ₵9,900 (990000 pesewas); the others show the base price."
+          }
+        },
+        {
+          "name": "Store: Ama's Fashion",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42/fashion/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42",
+                "fashion",
+                "products"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing store (404)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/AMA42/nope",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "AMA42",
+                "nope"
               ]
             }
           }
