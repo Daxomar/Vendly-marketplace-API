@@ -2,7 +2,9 @@
 // (The reseller's own side, like editing their profile, is in modules/profiles.)
 import { ResellerProfile, VendorMembership } from "../../models/index.js";
 import { notFound } from "../../utils/AppError.js";
+import { storeUrl } from "../../utils/links.js";
 import { invalidateResellerStores } from "../store/storeCache.js";
+import { findUserById } from "../admins/admin.service.js";
 
 export async function listResellers(query: { status?: string; search?: string; page: number; limit: number }) {
   const filter: Record<string, unknown> = {};
@@ -31,6 +33,51 @@ export async function listResellers(query: { status?: string; search?: string; p
   return {
     items: items.map((r) => ({ ...r, storeCount: countById.get(r._id.toString()) || 0 })),
     meta: { page: query.page, limit: query.limit, total },
+  };
+}
+
+// One reseller in full, for the admin's reseller page: profile, login
+// account, money totals and every store (including ones they left).
+// Sales, orders and payouts join this in Stage 4.
+export async function getResellerForAdmin(resellerId: string) {
+  const reseller: any = await ResellerProfile.findById(resellerId).lean();
+  if (!reseller) throw notFound("RESELLER_NOT_FOUND", "Reseller not found");
+
+  const [user, memberships] = await Promise.all([
+    findUserById(reseller.userId),
+    VendorMembership.find({ resellerId: reseller._id })
+      .sort({ joinedAt: -1, _id: -1 })
+      .populate("vendorId", "businessName slug status")
+      .lean(),
+  ]);
+
+  return {
+    reseller: {
+      id: reseller._id,
+      name: reseller.name,
+      email: reseller.email,
+      phoneNumber: reseller.phoneNumber || null,
+      resellerCode: reseller.resellerCode,
+      status: reseller.status,
+      balances: reseller.balances,
+      totalSales: reseller.totalSales,
+      payoutDetails: reseller.payoutDetails,
+      createdAt: reseller.createdAt,
+    },
+    account: {
+      emailVerified: Boolean(user?.emailVerified),
+      banned: Boolean(user?.banned),
+    },
+    stores: memberships.map((m: any) => ({
+      membershipId: m._id,
+      storeTitle: m.storeTitle,
+      storeSlug: m.storeSlug,
+      storeUrl: storeUrl(reseller.resellerCode, m.storeSlug),
+      status: m.status,
+      joinedVia: m.joinedVia,
+      joinedAt: m.joinedAt,
+      vendor: m.vendorId ? { id: m.vendorId._id, businessName: m.vendorId.businessName, slug: m.vendorId.slug, status: m.vendorId.status } : null,
+    })),
   };
 }
 

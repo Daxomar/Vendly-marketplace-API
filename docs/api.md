@@ -98,7 +98,8 @@ New stores are named from the vendor's main category: TechHub (Phones & Accessor
 |---|---|---|
 | GET | `/profile` | |
 | PATCH | `/profile` | `{ description?, contact?: {...}, pickupLocation?: { address?, area?, city? }, payoutDetails? }` |
-| GET | `/resellers` | Who sells my products: reseller name, code, store title, joined date |
+| GET | `/resellers` | Who sells my products: reseller id, name, code, store title, joined date |
+| GET | `/resellers/:resellerId` | One reseller and their store for me. No email, phone or balances. 404 `RESELLER_NOT_FOUND` if they never joined me |
 
 ## Admin (`/api/v1/admin`, role `admin`)
 
@@ -110,6 +111,7 @@ New stores are named from the vendor's main category: TechHub (Phones & Accessor
 | PATCH | `/vendors/:vendorId/status` | `{ status: "approved" \| "suspended" \| "pending" }`. First approval generates the `vendorCode`. Suspending closes all stores selling this vendor at once |
 | POST | `/vendors/:vendorId/handover` | Emails the vendor a "set your password" link (1 hour) and sets `managedByAdmin: false` |
 | GET | `/resellers?status=&search=` | Resellers (search by name, email or code) with `storeCount` |
+| GET | `/resellers/:resellerId` | The reseller page: profile, login account (verified? banned?), balances, payout details and every store, including ones they left |
 | PATCH | `/resellers/:resellerId/status` | `{ status: "active" \| "suspended" }`. Suspended resellers can't use their dashboard; their stores close |
 | GET | `/admins` | Admin accounts |
 | POST | `/admins` | `{ name, email }`: creates an admin, who gets a "set your password" email |

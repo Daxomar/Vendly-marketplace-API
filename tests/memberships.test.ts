@@ -122,4 +122,22 @@ describe("vendor's view", () => {
     const res = await techHub.get("/api/v1/vendor/resellers");
     expect(res.body.data.map((r: any) => r.resellerCode).sort()).toEqual(["AMA42", "KOFI7"]);
   });
+
+  it("TechHub opens one of its resellers, without private details", async () => {
+    const techHub = await signIn("techhub@vendly.local");
+    const list = await techHub.get("/api/v1/vendor/resellers");
+    const ama = list.body.data.find((r: any) => r.resellerCode === "AMA42");
+    const res = await techHub.get(`/api/v1/vendor/resellers/${ama.resellerId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.store.storeSlug).toBe("gadgets");
+    expect(res.body.data.reseller.email).toBeUndefined();
+    expect(res.body.data.reseller.balances).toBeUndefined();
+  });
+
+  it("a vendor can't open someone who doesn't sell for them", async () => {
+    const techHub = await signIn("techhub@vendly.local");
+    const res = await techHub.get("/api/v1/vendor/resellers/64b000000000000000000000");
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("RESELLER_NOT_FOUND");
+  });
 });
