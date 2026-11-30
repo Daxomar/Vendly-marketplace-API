@@ -182,6 +182,7 @@ export async function listVendorResellers(vendorId: any) {
   return memberships
     .filter((m: any) => m.resellerId)
     .map((m: any) => ({
+      resellerId: m.resellerId._id,
       resellerName: m.resellerId.name,
       resellerCode: m.resellerId.resellerCode,
       resellerStatus: m.resellerId.status,
@@ -189,6 +190,36 @@ export async function listVendorResellers(vendorId: any) {
       joinedVia: m.joinedVia,
       joinedAt: m.joinedAt,
     }));
+}
+
+// One reseller, as this vendor sees them: who they are and their store for
+// this vendor. No email, phone or balances: those stay between Vendly and
+// the reseller. (Sales for this vendor join this in Stage 4.)
+export async function getVendorReseller(vendorId: any, resellerId: string) {
+  const membership: any = await VendorMembership.findOne({ vendorId, resellerId })
+    .populate("resellerId", "name resellerCode status createdAt")
+    .lean();
+  if (!membership?.resellerId) throw notFound("RESELLER_NOT_FOUND", "This reseller doesn't sell for you");
+
+  const reseller = membership.resellerId;
+  return {
+    reseller: {
+      id: reseller._id,
+      name: reseller.name,
+      resellerCode: reseller.resellerCode,
+      status: reseller.status,
+      memberSince: reseller.createdAt,
+    },
+    store: {
+      membershipId: membership._id,
+      storeTitle: membership.storeTitle,
+      storeSlug: membership.storeSlug,
+      storeUrl: storeUrl(reseller.resellerCode, membership.storeSlug),
+      status: membership.status,
+      joinedVia: membership.joinedVia,
+      joinedAt: membership.joinedAt,
+    },
+  };
 }
 
 // ── Shared with the public directory ───────────────────────

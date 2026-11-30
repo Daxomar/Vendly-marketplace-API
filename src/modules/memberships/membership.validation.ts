@@ -15,6 +15,9 @@ export const joinVendorSchema = z
 
 export const membershipIdParamsSchema = z.object({ membershipId: objectId });
 
+// GET /api/v1/vendor/resellers/:resellerId
+export const vendorResellerParamsSchema = z.object({ resellerId: objectId });
+
 // PATCH /api/v1/reseller/stores/:membershipId
 export const updateStoreSchema = z
   .object({

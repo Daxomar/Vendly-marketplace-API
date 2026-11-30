@@ -125,6 +125,22 @@ describe("managing resellers", () => {
     expect(res.body.data[0].storeCount).toBe(2);
   });
 
+  it("shows one reseller in full: account, balances and all their stores", async () => {
+    const res = await admin.get(`/api/v1/admin/resellers/${seed.resellers.ama._id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.reseller.resellerCode).toBe("AMA42");
+    expect(res.body.data.account.emailVerified).toBe(true);
+    expect(res.body.data.reseller.balances).toBeDefined();
+    expect(res.body.data.stores.map((s: any) => s.storeSlug).sort()).toEqual(["fashion", "gadgets"]);
+    expect(res.body.data.stores[0].vendor.businessName).toBeTruthy();
+  });
+
+  it("404s for a reseller that doesn't exist", async () => {
+    const res = await admin.get("/api/v1/admin/resellers/64b000000000000000000000");
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("RESELLER_NOT_FOUND");
+  });
+
   it("suspending a reseller locks their dashboard and closes their stores", async () => {
     const amaId = seed.resellers.ama._id.toString();
     const ama = await signIn("ama@vendly.local");

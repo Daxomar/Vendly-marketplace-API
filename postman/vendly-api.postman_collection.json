@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Vendly API",
-    "description": "Stages 1–2. Run `npm run seed` first. Sign in with a seed login (the cookie is kept), then use the folder for that role. Sign out before switching accounts. Requests marked (saves …) store ids from their response into your environment for the requests after them.",
+    "description": "Stages 1\u20132. Run `npm run seed` first. Sign in with a seed login (the cookie is kept), then use the folder for that role. Sign out before switching accounts. Requests marked (saves \u2026) store ids from their response into your environment for the requests after them.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -954,8 +954,19 @@
           }
         },
         {
-          "name": "Who sells my products",
-          "event": [],
+          "name": "Who sells my products (saves vendorResellerId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.success && body.data.length) pm.environment.set(\"vendorResellerId\", body.data[0].resellerId);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -976,6 +987,32 @@
                 "resellers"
               ]
             }
+          }
+        },
+        {
+          "name": "One of my resellers (uses vendorResellerId)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/resellers/{{vendorResellerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "resellers",
+                "{{vendorResellerId}}"
+              ]
+            },
+            "description": "The reseller and their store for this vendor. No email, phone or balances."
           }
         }
       ]
@@ -1341,6 +1378,32 @@
           }
         },
         {
+          "name": "Reseller page (uses resellerId)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/resellers/{{resellerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "resellers",
+                "{{resellerId}}"
+              ]
+            },
+            "description": "Profile, login account, balances, payout details and every store."
+          }
+        },
+        {
           "name": "Suspend reseller",
           "event": [],
           "request": {
@@ -1610,39 +1673,6 @@
           }
         },
         {
-          "name": "Store search: samsung",
-          "event": [],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Origin",
-                "value": "{{frontendUrl}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products?q=samsung",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "store",
-                "AMA42",
-                "gadgets",
-                "products"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "samsung"
-                }
-              ]
-            }
-          }
-        },
-        {
           "name": "Product: iPhone 15 (Ama's prices)",
           "event": [],
           "request": {
@@ -1668,7 +1698,7 @@
                 "iphone-15"
               ]
             },
-            "description": "128GB Black shows Ama's ₵9,900 (990000 pesewas); the others show the base price."
+            "description": "128GB Black shows Ama's \u20b59,900 (990000 pesewas); the others show the base price."
           }
         },
         {

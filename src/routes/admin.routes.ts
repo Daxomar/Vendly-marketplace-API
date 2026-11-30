@@ -39,6 +39,7 @@ router.post("/vendors/:vendorId/handover", validate({ params: vendorIdParamsSche
 
 // Resellers
 router.get("/resellers", validate({ query: listResellersQuerySchema }), adminController.listResellers);
+router.get("/resellers/:resellerId", validate({ params: resellerIdParamsSchema }), adminController.getReseller);
 router.patch(
   "/resellers/:resellerId/status",
   validate({ params: resellerIdParamsSchema, body: setResellerStatusSchema }),

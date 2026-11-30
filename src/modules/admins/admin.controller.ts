@@ -19,6 +19,11 @@ export async function listResellers(req: Request, res: Response) {
   ok(res, items, meta);
 }
 
+// GET /api/v1/admin/resellers/:resellerId
+export async function getReseller(req: Request, res: Response) {
+  ok(res, await resellerService.getResellerForAdmin(req.validated.params.resellerId));
+}
+
 // PATCH /api/v1/admin/resellers/:resellerId/status
 export async function setResellerStatus(req: Request, res: Response) {
   ok(res, await resellerService.setResellerStatus(req.validated.params.resellerId, req.body.status));

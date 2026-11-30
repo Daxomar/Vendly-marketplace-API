@@ -34,3 +34,8 @@ export async function leaveVendor(req: Request, res: Response) {
 export async function listVendorResellers(req: Request, res: Response) {
   ok(res, await membershipService.listVendorResellers(req.vendor._id));
 }
+
+// GET /api/v1/vendor/resellers/:resellerId
+export async function getVendorReseller(req: Request, res: Response) {
+  ok(res, await membershipService.getVendorReseller(req.vendor._id, req.validated.params.resellerId));
+}
