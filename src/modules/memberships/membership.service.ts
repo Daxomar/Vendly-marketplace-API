@@ -187,6 +187,8 @@ export async function listVendorResellers(vendorId: any) {
       resellerCode: m.resellerId.resellerCode,
       resellerStatus: m.resellerId.status,
       storeTitle: m.storeTitle,
+      storeSlug: m.storeSlug,
+      storeUrl: storeUrl(m.resellerId.resellerCode, m.storeSlug),
       joinedVia: m.joinedVia,
       joinedAt: m.joinedAt,
     }));

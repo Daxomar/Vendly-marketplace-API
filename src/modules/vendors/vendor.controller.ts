@@ -15,7 +15,7 @@ export async function listVendors(req: Request, res: Response) {
 
 // GET /api/v1/admin/vendors/:vendorId
 export async function getVendor(req: Request, res: Response) {
-  ok(res, await vendorService.getVendor(req.validated.params.vendorId));
+  ok(res, await vendorService.getVendorDetail(req.validated.params.vendorId));
 }
 
 // POST /api/v1/admin/vendors/:vendorId/handover

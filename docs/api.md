@@ -107,7 +107,7 @@ New stores are named from the vendor's main category: TechHub (Phones & Accessor
 |---|---|---|
 | POST | `/vendors` | `{ ownerName, email, password?, businessName, description?, phone?, categoryIds?, pickupLocation?, approve? (default true) }` |
 | GET | `/vendors` | `?status=pending\|approved\|suspended&search=&page=1&limit=20` |
-| GET | `/vendors/:vendorId` | |
+| GET | `/vendors/:vendorId` | The vendor page: profile, login account (name, email, verified, banned), `joinUrl`, `productCount` and `resellers` (each with store title and link) |
 | PATCH | `/vendors/:vendorId/status` | `{ status: "approved" \| "suspended" \| "pending" }`. First approval generates the `vendorCode`. Suspending closes all stores selling this vendor at once |
 | POST | `/vendors/:vendorId/handover` | Emails the vendor a "set your password" link (1 hour) and sets `managedByAdmin: false` |
 | GET | `/resellers?status=&search=` | Resellers (search by name, email or code) with `storeCount` |

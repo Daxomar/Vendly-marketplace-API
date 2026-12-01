@@ -29,6 +29,17 @@ describe("managing vendors", () => {
     expect(res.body.meta.total).toBe(2);
   });
 
+  it("shows one vendor in full: account, join link, products and resellers", async () => {
+    const res = await admin.get(`/api/v1/admin/vendors/${seed.vendors.techHub._id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.businessName).toBe("TechHub");
+    expect(res.body.data.account.email).toBe("techhub@vendly.local");
+    expect(res.body.data.joinUrl).toMatch(/\/join\/TECHHUB$/);
+    expect(res.body.data.productCount).toBeGreaterThan(0);
+    expect(res.body.data.resellers.map((r: any) => r.resellerCode)).toContain("AMA42");
+    expect(res.body.data.resellers[0].storeUrl).toMatch(/\/s\//);
+  });
+
   it("creates a managed vendor without a password", async () => {
     const res = await admin.post("/api/v1/admin/vendors", {
       ownerName: "Yaa Owusu",
