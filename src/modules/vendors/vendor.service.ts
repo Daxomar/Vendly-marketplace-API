@@ -7,7 +7,9 @@ import { uniqueSlug } from "../../utils/slug.js";
 import { badRequest, notFound } from "../../utils/AppError.js";
 import { logger } from "../../lib/logger.js";
 import { invalidateVendorStores } from "../store/storeCache.js";
-import { sendSetPasswordLink, getUserOrThrow } from "../admins/admin.service.js";
+import { sendSetPasswordLink, getUserOrThrow, findUserById } from "../admins/admin.service.js";
+import { listVendorResellers, productCounts } from "../memberships/membership.service.js";
+import { joinUrl } from "../../utils/links.js";
 
 type CreateVendorInput = {
   ownerName: string;
@@ -89,6 +91,30 @@ export async function getVendor(vendorId: string) {
   const vendor = await VendorProfile.findById(vendorId).populate("categoryIds", "name slug");
   if (!vendor) throw notFound("VENDOR_NOT_FOUND", "Vendor not found");
   return vendor;
+}
+
+// One vendor in full, for the admin's vendor page: profile, login account,
+// join link, product count and the resellers selling for them.
+// Orders, money owed and settlements join this in Stage 4.
+export async function getVendorDetail(vendorId: string) {
+  const vendor = await getVendor(vendorId);
+  const [user, resellers, counts] = await Promise.all([
+    findUserById(vendor.userId),
+    listVendorResellers(vendor._id),
+    productCounts([vendor._id]),
+  ]);
+  return {
+    ...vendor.toObject(),
+    joinUrl: vendor.vendorCode ? joinUrl(vendor.vendorCode) : null,
+    account: {
+      name: user?.name || null,
+      email: user?.email || null,
+      emailVerified: Boolean(user?.emailVerified),
+      banned: Boolean(user?.banned),
+    },
+    productCount: counts.get(vendor._id.toString()) || 0,
+    resellers,
+  };
 }
 
 // Approving for the first time generates the vendorCode used in join links
