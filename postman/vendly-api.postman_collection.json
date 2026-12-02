@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Vendly API",
-    "description": "Stages 1–2. Run `npm run seed` first. Sign in with a seed login (the cookie is kept), then use the folder for that role. Sign out before switching accounts. Requests marked (saves …) store ids from their response into your environment for the requests after them.",
+    "description": "Stages 1–3. Run `npm run seed` first. Sign in with a seed login (the cookie is kept), then use the folder for that role. Sign out before switching accounts. Requests marked (saves …) store ids from their response into your environment for the requests after them.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -82,7 +82,7 @@
                 "exec": [
                   "const cats = pm.response.json().data || [];",
                   "const phones = cats.find(c => c.slug === 'phones-accessories') || cats[0];",
-                  "if (phones) pm.collectionVariables.set('categoryId', phones._id);"
+                  "if (phones) pm.environment.set('categoryId', phones._id);"
                 ]
               }
             }
@@ -956,7 +956,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const p = pm.response.json().data;",
-                  "if (p) pm.collectionVariables.set('resellerVariantId', p.variants[0].id);"
+                  "if (p) pm.environment.set('resellerVariantId', p.variants[0].id);"
                 ]
               }
             }
@@ -1230,7 +1230,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const items = pm.response.json().data || [];",
-                  "if (items[0]) { pm.collectionVariables.set('productId', items[0].id); pm.collectionVariables.set('variantId', items[0].variants[0].id); }"
+                  "if (items[0]) { pm.environment.set('productId', items[0].id); pm.environment.set('variantId', items[0].variants[0].id); }"
                 ]
               }
             }
@@ -1284,7 +1284,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const p = pm.response.json().data;",
-                  "if (p) { pm.collectionVariables.set('productId', p.id); pm.collectionVariables.set('variantId', p.variants[0].id); }"
+                  "if (p) { pm.environment.set('productId', p.id); pm.environment.set('variantId', p.variants[0].id); }"
                 ]
               }
             }
@@ -2221,7 +2221,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const cats = pm.response.json().data || [];",
-                  "if (cats[0]) pm.collectionVariables.set('categoryId', cats[0]._id);"
+                  "if (cats[0]) pm.environment.set('categoryId', cats[0]._id);"
                 ]
               }
             }
@@ -2257,7 +2257,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const c = pm.response.json().data;",
-                  "if (c) pm.collectionVariables.set('categoryId', c._id);"
+                  "if (c) pm.environment.set('categoryId', c._id);"
                 ]
               }
             }

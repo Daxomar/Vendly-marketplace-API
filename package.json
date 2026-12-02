@@ -11,7 +11,8 @@
     "gen:secret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     "create-admin": "tsx src/scripts/createAdmin.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "postman": "node postman/split.mjs"
   },
   "repository": {
     "type": "git",
