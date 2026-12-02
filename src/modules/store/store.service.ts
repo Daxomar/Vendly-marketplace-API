@@ -3,8 +3,9 @@
 // A store = one reseller + one vendor. Customers see the reseller's brand and
 // the vendor's products at the reseller's prices. They NEVER see the vendor's
 // name, vendorPrice, basePrice or the reseller's profit.
-import { ResellerProfile, VendorMembership, VendorProfile, StoreConfig, Product, Variant, ResellerPrice, Category } from "../../models/index.js";
+import { ResellerProfile, VendorMembership, VendorProfile, StoreConfig, Product, Variant, Category } from "../../models/index.js";
 import { notFound, forbidden } from "../../utils/AppError.js";
+import { resellerPriceLookup } from "../catalog/resellerPrices.js";
 import { customerPrice, availableStock } from "../../utils/pricing.js";
 import { storeUrl, resellerHubUrl } from "../../utils/links.js";
 
@@ -95,8 +96,7 @@ export async function getResellerHub(resellerCode: string) {
 // Turns products + their variants into what customers see, at THIS reseller's prices
 async function priceProducts(store: StoreContext, products: any[]) {
   const variants = await Variant.find({ productId: { $in: products.map((p) => p._id) }, isActive: true }).lean();
-  const prices = await ResellerPrice.find({ resellerId: store.resellerId, variantId: { $in: variants.map((v) => v._id) } }).lean();
-  const priceByVariant = new Map(prices.map((p) => [p.variantId.toString(), p.price]));
+  const prices = await resellerPriceLookup(store.resellerId, variants);
 
   return products
     .map((p) => {
@@ -106,7 +106,7 @@ async function priceProducts(store: StoreContext, products: any[]) {
           id: v._id,
           label: v.label,
           options: v.options,
-          price: customerPrice(v.basePrice, priceByVariant.get(v._id.toString())),
+          price: customerPrice(v.basePrice, prices.askingPrice(v)),
           available: availableStock(v),
         }));
       if (own.length === 0) return null; // nothing buyable → not shown

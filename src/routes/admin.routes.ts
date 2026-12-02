@@ -21,6 +21,17 @@ import {
   setResellerStatusSchema,
 } from "../modules/admins/admin.validation.js";
 
+import * as productController from "../modules/products/product.controller.js";
+import {
+  listProductsQuerySchema,
+  productIdParamsSchema,
+  variantIdParamsSchema,
+  setProductStatusSchema,
+  setBasePriceSchema,
+} from "../modules/products/product.validation.js";
+import * as categoryController from "../modules/catalog/category.controller.js";
+import { createCategorySchema, updateCategorySchema, categoryIdParamsSchema } from "../modules/catalog/category.validation.js";
+
 const router = Router();
 
 router.use(generalLimiter, requireAuth, requireRole("admin"));
@@ -44,6 +55,30 @@ router.patch(
   "/resellers/:resellerId/status",
   validate({ params: resellerIdParamsSchema, body: setResellerStatusSchema }),
   adminController.setResellerStatus
+);
+
+// Products (Stage 3): every vendor's products with vendor price, base price and margin.
+// To create or edit a product, act as the vendor and use /vendor/products.
+router.get("/products", validate({ query: listProductsQuerySchema }), productController.listAllProducts);
+router.get("/products/:productId", validate({ params: productIdParamsSchema }), productController.getProduct);
+router.patch(
+  "/products/:productId/status",
+  validate({ params: productIdParamsSchema, body: setProductStatusSchema }),
+  productController.setProductStatus
+);
+router.patch(
+  "/variants/:variantId/base-price",
+  validate({ params: variantIdParamsSchema, body: setBasePriceSchema }),
+  productController.setBasePrice
+);
+
+// Categories (shared by all vendors)
+router.get("/categories", categoryController.listAllCategories);
+router.post("/categories", validate({ body: createCategorySchema }), categoryController.createCategory);
+router.patch(
+  "/categories/:categoryId",
+  validate({ params: categoryIdParamsSchema, body: updateCategorySchema }),
+  categoryController.updateCategory
 );
 
 // Admins (new admins get a "set your password" email)

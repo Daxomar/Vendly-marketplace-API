@@ -81,6 +81,9 @@ terminal: copy them into your browser.
 
 On startup the API prints which of these are on.
 
+Business setting: `VENDLY_MARGIN_PERCENT` (default `10`) sets base prices = vendor price + this margin,
+rounded up to a whole cedi. Admins can still set any base price by hand.
+
 ## Scripts
 
 | Command | Does |

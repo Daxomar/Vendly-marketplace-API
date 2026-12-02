@@ -1,4 +1,4 @@
-# API reference (Stages 1–2)
+# API reference (Stages 1–3)
 
 Base URL locally: `http://localhost:5000`
 
@@ -92,6 +92,19 @@ Theme presets: `emerald`, `midnight`, `sunset`, `ocean`, `rose`, `gold`.
 
 New stores are named from the vendor's main category: TechHub (Phones & Accessories) → `gadgets`, "Ama's Gadgets".
 
+**A store's products, my prices and the share kit** (Stage 3). `:membershipId` is one of *my* open stores.
+
+| Method | Path | Body / query |
+|---|---|---|
+| GET | `/stores/:membershipId/products` | `?category=&q=&page=&limit=`. Each product: `markup`, `priceFrom`, `profitFrom`/`profitTo`, `productUrl`, and per variant `basePrice` (my cost), `override`, `yourPrice`, `customerPrice`, `profit`, `available`. `meta.storeUrl` = the store link. Never `vendorPrice` |
+| GET | `/stores/:membershipId/products/:productSlug` | One product, same shape |
+| PUT | `/stores/:membershipId/products/:productSlug/price` | `{ markup?: pesewas \| null, overrides?: [{ variantId, price: pesewas \| null }] }`. Markup = profit on every variant; an override = a full price for one variant (wins over the markup). `null` removes. `400 PRICE_BELOW_BASE` if an override is under the base price |
+| GET | `/stores/:membershipId/products/:productSlug/share-kit` | `?variantId=` (optional). `{ productUrl, title, price, priceLine ("₵380" or "From ₵9,500"), caption, images, videos, inStock }` |
+
+How a variant's price is worked out (`utils/pricing.ts`): asking price = override, else base + markup, else
+none; customer pays `max(asking, base)`; profit = customer price − base (never below 0). If the base price
+later rises above my price, the customer pays the base and I keep ₵0 until I raise my price.
+
 ## Vendor (`/api/v1/vendor`, role `vendor`, approved only)
 
 | Method | Path | Body |
@@ -100,6 +113,26 @@ New stores are named from the vendor's main category: TechHub (Phones & Accessor
 | PATCH | `/profile` | `{ description?, contact?: {...}, pickupLocation?: { address?, area?, city? }, payoutDetails? }` |
 | GET | `/resellers` | Who sells my products: reseller id, name, code, store title, joined date |
 | GET | `/resellers/:resellerId` | One reseller and their store for me. No email, phone or balances. 404 `RESELLER_NOT_FOUND` if they never joined me |
+
+**My products** (Stage 3). Vendors see their own price (`vendorPrice`) only, never Vendly's base price or reseller prices.
+Money is pesewas (₵350 = `35000`).
+
+| Method | Path | Body / query |
+|---|---|---|
+| GET | `/products` | `?status=draft\|active\|archived&q=&page=&limit=` (archived hidden unless asked) |
+| POST | `/products` | `{ title, categoryId, brand?, description?, images?: [{ url, publicId? }], videos?: [...], attributes?: { key: value }, variantOptions?: [{ name, values }], status?: "draft"\|"active", variants: [{ options?, label?, sku?, vendorPrice, stock? }] }`. At least one variant (a simple product has one with no options). Label defaults to the option values ("128GB / Black") or "Default"; SKU defaults to `TECHHUB-IPHONE-15-1` |
+| GET | `/products/:productId` | |
+| PATCH | `/products/:productId` | Any product field (not variants). The link (`slug`) never changes, so shared links keep working |
+| DELETE | `/products/:productId` | Archives it (hidden from stores; kept for past orders) |
+| POST | `/products/:productId/variants` | `{ options?, label?, sku?, vendorPrice, stock? }` |
+| PATCH | `/products/:productId/variants/:variantId` | `{ options?, label?, vendorPrice?, stock?, isActive? }`. Stock can't go below what unpaid orders hold |
+| POST | `/uploads/signature` | Signed fields for a browser → Cloudinary upload: `{ uploadUrl, videoUploadUrl, fields: { api_key, timestamp, folder, signature } }`. `503 UPLOADS_NOT_CONFIGURED` without Cloudinary keys |
+
+Uploading a photo: POST the file plus `fields` as form data to `uploadUrl`; Cloudinary replies with
+`secure_url` and `public_id`, which go into `images: [{ url: secure_url, publicId: public_id }]`.
+
+Base price = vendor price + `VENDLY_MARGIN_PERCENT` (default 10%), rounded **up** to a whole cedi.
+It follows the vendor price automatically unless an admin set it by hand.
 
 ## Admin (`/api/v1/admin`, role `admin`)
 
@@ -113,6 +146,13 @@ New stores are named from the vendor's main category: TechHub (Phones & Accessor
 | GET | `/resellers?status=&search=` | Resellers (search by name, email or code) with `storeCount` |
 | GET | `/resellers/:resellerId` | The reseller page: profile, login account (verified? banned?), balances, payout details and every store, including ones they left |
 | PATCH | `/resellers/:resellerId/status` | `{ status: "active" \| "suspended" }`. Suspended resellers can't use their dashboard; their stores close |
+| GET | `/products` | `?vendorId=&status=&q=&page=&limit=`. Every vendor's products with `vendorPrice`, `basePrice`, `basePriceLocked`, `margin` and the vendor's name |
+| GET | `/products/:productId` | One product, same detail |
+| PATCH | `/products/:productId/status` | `{ status: "draft"\|"active"\|"archived", isFeatured? }` |
+| PATCH | `/variants/:variantId/base-price` | `{ basePrice }` sets it by hand (locks it); `{ basePrice: null }` goes back to vendor price + margin. `400 BASE_BELOW_VENDOR_PRICE` |
+| GET | `/categories` | All categories, including switched-off ones |
+| POST | `/categories` | `{ name, storeLabel?, parentId?, attributeTemplate?: [{ key, label, type, options?, required? }], sortOrder? }` |
+| PATCH | `/categories/:categoryId` | Same fields + `isActive`. Switch off instead of deleting; the slug never changes |
 | GET | `/admins` | Admin accounts |
 | POST | `/admins` | `{ name, email }`: creates an admin, who gets a "set your password" email |
 
@@ -140,6 +180,15 @@ Never wipes anything and is safe to repeat. The new admin gets a "set your passw
 | `MEMBERSHIP_BLOCKED` | 403 | Vendly blocked this reseller from this vendor |
 | `STORE_SLUG_TAKEN` | 409 | rename to a link already used by another of your stores |
 | `EMAIL_IN_USE` / `ALREADY_ADMIN` | 409 | creating an admin |
+| `PRODUCT_NOT_FOUND` / `VARIANT_NOT_FOUND` | 404 | not yours, archived, or wrong product |
+| `CATEGORY_NOT_FOUND` | 400 / 404 | unknown or switched-off category |
+| `VARIANT_OPTIONS_MISMATCH` | 400 | a variant uses an option the product doesn't have |
+| `DUPLICATE_VARIANT` / `DUPLICATE_SKU` | 400 | two variants with the same label / SKU in one request |
+| `SKU_TAKEN` | 409 | SKU already used anywhere on Vendly |
+| `STOCK_BELOW_RESERVED` | 400 | stock set below what unpaid orders hold |
+| `BASE_BELOW_VENDOR_PRICE` | 400 | admin base price under the vendor price |
+| `PRICE_BELOW_BASE` | 400 | reseller override under the base price |
+| `UPLOADS_NOT_CONFIGURED` | 503 | Cloudinary keys missing on the server |
 | `VALIDATION_ERROR` | 400 | bad input; `details` lists `{ field, message }` |
 | `INVALID_ID` | 400 | malformed id |
 | `DUPLICATE` | 409 | unique value already used |

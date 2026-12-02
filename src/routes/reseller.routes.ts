@@ -9,6 +9,14 @@ import { generalLimiter } from "../middleware/rateLimiters.js";
 import { validate } from "../middleware/validate.js";
 import * as profileController from "../modules/profiles/profile.controller.js";
 import * as membershipController from "../modules/memberships/membership.controller.js";
+import * as catalogueController from "../modules/resellerCatalog/resellerCatalog.controller.js";
+import {
+  storeParamsSchema,
+  storeProductParamsSchema,
+  catalogueQuerySchema,
+  setPriceSchema,
+  shareKitQuerySchema,
+} from "../modules/resellerCatalog/resellerCatalog.validation.js";
 import { updateResellerProfileSchema, updateStoreConfigSchema } from "../modules/profiles/profile.validation.js";
 import {
   joinVendorSchema,
@@ -41,5 +49,23 @@ router.patch(
   membershipController.updateStore
 );
 router.delete("/stores/:membershipId", validate({ params: membershipIdParamsSchema }), membershipController.leaveVendor);
+
+// A store's products: my prices, what I earn, and the share kit (Stage 3)
+router.get(
+  "/stores/:membershipId/products",
+  validate({ params: storeParamsSchema, query: catalogueQuerySchema }),
+  catalogueController.listCatalogue
+);
+router.get("/stores/:membershipId/products/:productSlug", validate({ params: storeProductParamsSchema }), catalogueController.getProduct);
+router.put(
+  "/stores/:membershipId/products/:productSlug/price",
+  validate({ params: storeProductParamsSchema, body: setPriceSchema }),
+  catalogueController.setPrice
+);
+router.get(
+  "/stores/:membershipId/products/:productSlug/share-kit",
+  validate({ params: storeProductParamsSchema, query: shareKitQuerySchema }),
+  catalogueController.getShareKit
+);
 
 export default router;

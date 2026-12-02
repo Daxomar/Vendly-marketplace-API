@@ -54,6 +54,8 @@ export const env = {
   PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY || "",
 
   // Business settings. Money is always in pesewas (₵1.00 = 100).
+  // Vendly's margin on the vendor's price, used to set base prices (utils/pricing.ts)
+  VENDLY_MARGIN_PERCENT: num(process.env.VENDLY_MARGIN_PERCENT, 10),
   STOCK_RESERVATION_MINUTES: num(process.env.STOCK_RESERVATION_MINUTES, 15),
   COMMISSION_HOLD_HOURS: num(process.env.COMMISSION_HOLD_HOURS, 24),
   WITHDRAWAL_FEE_PESEWAS: num(process.env.WITHDRAWAL_FEE_PESEWAS, 0),
