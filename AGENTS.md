@@ -20,6 +20,7 @@ Stack: Express 5 + TypeScript (light) + MongoDB/Mongoose + Better Auth + Redis +
 - `npm run typecheck`: TypeScript check, run before every commit
 - `npm run create-admin -- --email x --name "Y"`: first admin on a new server (never wipes)
 - `npm run build` / `npm start`: production build and run
+- `npm run postman`: rebuild `postman/split/` (one collection per audience) and the shared environment
 
 ## Structure
 - `src/app.ts`: the request pipeline, in order. Better Auth is mounted BEFORE `express.json()`.
@@ -38,7 +39,9 @@ Stack: Express 5 + TypeScript (light) + MongoDB/Mongoose + Better Auth + Redis +
 | model | schema, indexes, small validation hooks | call services |
 
 A new endpoint = Zod schema (validation.ts) + service function + small controller + one line in a routes file
-+ a test in `tests/` + a request in `postman/vendly-api.postman_collection.json`.
++ a test in `tests/` + a request in `postman/vendly-api.postman_collection.json` (then `npm run postman`
+to rebuild the split collections; Postman's free plan stops at 50 requests each). Scripts save ids with
+`pm.environment.set`, never `pm.collectionVariables`, so they carry across collections.
 
 ## Handler pattern
 ```ts

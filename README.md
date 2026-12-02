@@ -64,8 +64,19 @@ npm run create-admin -- --email you@vendly.com --name "Your Name"
 
 ## Try it
 
-Import **`postman/vendly-api.postman_collection.json`** into Postman or Thunder Client. Sign in
-with one of the logins above (the cookie is kept for you), then try the requests in each folder.
+Postman's free plan allows 50 requests per collection, so the requests come split by audience.
+Import these four files from `postman/` into Postman:
+
+- `vendly-local.postman_environment.json`: the shared environment. **Select "Vendly local"** (top right)
+  so ids saved by one collection are there in the others.
+- `split/1-reseller-and-store…`, `split/2-vendor…`, `split/3-admin…`: one collection each.
+
+Sign in with one of the logins above (the cookie is kept for you and works in every collection),
+then try the requests in each folder. Thunder Client can import the full
+`vendly-api.postman_collection.json` instead.
+
+**Adding a request:** edit `postman/vendly-api.postman_collection.json` (the one source), then run
+`npm run postman` to rebuild the split files and the environment. Re-import them in Postman.
 
 Without email configured, verification and password-reset links are printed in the API
 terminal: copy them into your browser.
