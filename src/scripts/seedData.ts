@@ -14,6 +14,7 @@ import {
   ResellerProfile,
   VendorMembership,
   ResellerPrice,
+  ResellerMarkup,
   StoreConfig,
   VendorProfile,
 } from "../models/index.js";
@@ -284,7 +285,8 @@ export async function seedDatabase() {
 
   const techItems = [];
   for (const p of techHubProducts) techItems.push(await addProduct(techHub, p, categories));
-  for (const p of styleCoProducts) await addProduct(styleCo, p, categories);
+  const styleItems = [];
+  for (const p of styleCoProducts) styleItems.push(await addProduct(styleCo, p, categories));
 
   // Resellers (the sign-up hook creates their profile + store automatically)
   const amaUser = await createAuthUser("Ama Mensah", "ama@vendly.local", PASSWORD, "user");
@@ -320,6 +322,14 @@ export async function seedDatabase() {
     });
   }
 
+  // And a markup on one StyleCo product: +₵30 on every size (Stage 3)
+  await ResellerMarkup.create({
+    resellerId: ama._id,
+    productId: styleItems[0].product._id,
+    vendorId: styleCo._id,
+    markup: cedisToPesewas(30),
+  });
+
   const [productCount, variantCount] = await Promise.all([Product.countDocuments(), Variant.countDocuments()]);
 
   return {
@@ -328,5 +338,6 @@ export async function seedDatabase() {
     vendors: { techHub, styleCo },
     resellers: { ama, kofi },
     techItems,
+    styleItems,
   };
 }

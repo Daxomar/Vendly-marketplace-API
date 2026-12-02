@@ -27,7 +27,10 @@ src/
 │   ├── memberships/     resellers joining vendors = their stores
 │   ├── directory/       public vendor directory
 │   ├── store/           public store pages + the Redis store cache
-│   └── catalog/         categories (products arrive in Stage 3)
+│   ├── catalog/         categories + the shared reseller price lookup
+│   ├── products/        vendor + admin products and variants
+│   ├── resellerCatalog/ a reseller's products, prices and share kit
+│   └── uploads/         signed Cloudinary uploads
 ├── models/              Mongoose schemas (see docs/data-model.md)
 ├── middleware/          requireAuth, requireRole, loadReseller, loadVendor, validate, rate limits, errors
 ├── lib/                 wrappers for outside services: email, cloudinary, logger
@@ -106,5 +109,5 @@ so your seed data is never touched. Each test file loads the same seed data you 
 
 1. ✅ Structure, auth, profiles, admin vendor management, seed
 2. ✅ Joining vendors, reseller stores, public stores + directory, Redis store cache, admin tools, tests
-3. Catalogue: vendor products + variants + images, reseller prices
+3. ✅ Catalogue: vendor products + variants + images, base prices, reseller markups and overrides, share kit, admin categories
 4. Orders and money: cart quote, checkout, Paystack, delivery, commissions, payouts

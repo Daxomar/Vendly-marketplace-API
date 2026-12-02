@@ -18,6 +18,9 @@ const variantSchema = new mongoose.Schema(
 
     vendorPrice: { type: Number, required: true, min: 0 },
     basePrice: { type: Number, required: true, min: 0 },
+    // false: basePrice follows vendorPrice + Vendly's margin (VENDLY_MARGIN_PERCENT).
+    // true: an admin set it by hand; it only moves if the vendor price climbs above it.
+    basePriceLocked: { type: Boolean, default: false },
 
     stock: { type: Number, default: 0, min: 0 },
     reservedStock: { type: Number, default: 0, min: 0 }, // held by unpaid orders

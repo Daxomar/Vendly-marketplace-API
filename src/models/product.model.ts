@@ -20,6 +20,7 @@ const productSchema = new mongoose.Schema(
     brand: { type: String, trim: true, default: "" },
     description: { type: String, trim: true, default: "" },
     images: { type: [imageSchema], default: [] },
+    videos: { type: [imageSchema], default: [] }, // short clips for the reseller's WhatsApp Status (share kit)
 
     // Filled from the category's attributeTemplate, e.g. { screen: "6.1in" }
     attributes: { type: Map, of: String, default: {} },

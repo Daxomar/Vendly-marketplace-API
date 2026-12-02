@@ -27,7 +27,7 @@ Category (platform-wide) ── Product
 5. **Reseller sets prices** (optional) → `ResellerPrice` per variant. No record = sells at basePrice.
 6. **Customer buys** from the store link → order with price snapshots (Stage 4).
 
-## Collections (Stages 1–2)
+## Collections (Stages 1–3)
 
 ### Better Auth (managed by Better Auth)
 `user` { id, name, email, emailVerified, role, banned, phoneNumber } · `session` · `account` · `verification`
@@ -82,7 +82,7 @@ name · slug (unique) · parentId · storeLabel ("Gadgets": default name for new
 
 ### Product (belongs to one vendor)
 vendorId · title · slug (unique per vendor) · categoryId · brand · description ·
-images [{ url, publicId }] · attributes (map) · variantOptions [{ name, values }] ·
+images [{ url, publicId }] · videos [{ url, publicId }] (Status clips for the share kit) · attributes (map) · variantOptions [{ name, values }] ·
 status (`draft` / `active` / `archived`) · isFeatured
 
 ### Variant (what customers actually buy)
@@ -92,13 +92,21 @@ status (`draft` / `active` / `archived`) · isFeatured
 | options, label | `{ Storage: "128GB", Colour: "Black" }` → "128GB / Black"; "Default" if none |
 | sku | unique |
 | vendorPrice | what the vendor receives |
-| basePrice | what resellers see as base; must be ≥ vendorPrice |
+| basePrice | what resellers see as base; must be ≥ vendorPrice. Automatic: vendorPrice + `VENDLY_MARGIN_PERCENT`, rounded up to ₵1 |
+| basePriceLocked | true when an admin set basePrice by hand; then it only moves if vendorPrice climbs above it |
 | stock, reservedStock | reservedStock = held by unpaid orders (Stage 4) |
 | isActive | |
 
-### ResellerPrice
-resellerId · variantId · vendorId · price. Unique `{resellerId, variantId}`.
-Customer pays `max(price, basePrice)`; reseller profit = `max(0, price − basePrice)`.
+### ResellerMarkup (Stage 3)
+resellerId · productId · vendorId · markup. Unique `{resellerId, productId}`.
+The reseller's profit on every variant of one product ("+₵30 on every size").
+
+### ResellerPrice (a per-variant override)
+resellerId · variantId · vendorId · price. Unique `{resellerId, variantId}`. Wins over the markup.
+
+Asking price = override, else basePrice + markup, else none (sells at base).
+Customer pays `max(asking, basePrice)`; reseller profit = `max(0, asking − basePrice)`.
+All of it lives in `utils/pricing.ts` and `modules/catalog/resellerPrices.ts`.
 
 ## Coming in Stage 4
 Order (items with price snapshots, delivery, payment) · Commission · VendorSettlement · Payout
