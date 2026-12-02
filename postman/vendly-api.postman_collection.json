@@ -40,6 +40,10 @@
     {
       "key": "categoryId",
       "value": ""
+    },
+    {
+      "key": "resellerVariantId",
+      "value": ""
     }
   ],
   "item": [
@@ -69,8 +73,20 @@
           }
         },
         {
-          "name": "Categories",
-          "event": [],
+          "name": "Categories (saves categoryId = Phones & Accessories)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cats = pm.response.json().data || [];",
+                  "const phones = cats.find(c => c.slug === 'phones-accessories') || cats[0];",
+                  "if (phones) pm.collectionVariables.set('categoryId', phones._id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -932,8 +948,19 @@
           }
         },
         {
-          "name": "One product in my store",
-          "event": [],
+          "name": "One product in my store (saves resellerVariantId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const p = pm.response.json().data;",
+                  "if (p) pm.collectionVariables.set('resellerVariantId', p.variants[0].id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -1030,9 +1057,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"overrides\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"price\": 1000000\n    }\n  ]\n}"
+              "raw": "{\n  \"overrides\": [\n    {\n      \"variantId\": \"{{resellerVariantId}}\",\n      \"price\": 1000000\n    }\n  ]\n}"
             },
-            "description": "A full price for one variant (₵10,000). price: null removes the override."
+            "description": "Run 'One product in my store' first (saves resellerVariantId). A full price for one variant (₵10,000). price: null removes the override."
           }
         },
         {
@@ -1195,8 +1222,19 @@
           }
         },
         {
-          "name": "My products (Stage 3)",
-          "event": [],
+          "name": "My products (saves productId, variantId of the first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = pm.response.json().data || [];",
+                  "if (items[0]) { pm.collectionVariables.set('productId', items[0].id); pm.collectionVariables.set('variantId', items[0].variants[0].id); }"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -1238,8 +1276,19 @@
           }
         },
         {
-          "name": "Create a product with variants",
-          "event": [],
+          "name": "Create a product with variants (saves productId, variantId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const p = pm.response.json().data;",
+                  "if (p) { pm.collectionVariables.set('productId', p.id); pm.collectionVariables.set('variantId', p.variants[0].id); }"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -2164,8 +2213,19 @@
           }
         },
         {
-          "name": "All categories (incl. switched off)",
-          "event": [],
+          "name": "All categories (saves categoryId of the first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cats = pm.response.json().data || [];",
+                  "if (cats[0]) pm.collectionVariables.set('categoryId', cats[0]._id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -2189,8 +2249,19 @@
           }
         },
         {
-          "name": "Add a category",
-          "event": [],
+          "name": "Add a category (saves categoryId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const c = pm.response.json().data;",
+                  "if (c) pm.collectionVariables.set('categoryId', c._id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
