@@ -26,7 +26,7 @@ describe("managing vendors", () => {
 
   it("lists the seeded vendors", async () => {
     const res = await admin.get("/api/v1/admin/vendors?status=approved");
-    expect(res.body.meta.total).toBe(2);
+    expect(res.body.meta.total).toBe(5); // TechHub, StyleCo, GlowBeauty, SoundCity, KickStep
   });
 
   it("shows one vendor in full: account, join link, products and resellers", async () => {

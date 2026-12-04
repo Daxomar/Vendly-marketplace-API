@@ -1,6 +1,6 @@
 // npm run seed
 // WIPES the local database and fills it with test data (see seedData.ts):
-//   1 admin · 4 categories · 2 vendors with products · 2 resellers
+//   1 admin · 4 categories · 5 vendors with products (TechHub, StyleCo, GlowBeauty, SoundCity, KickStep) · 2 resellers
 // Safe to run again whenever things get messy. Refuses to run in production.
 import { env } from "../config/env.js";
 import { connectMongo, disconnectMongo } from "../db/mongo.js";
@@ -28,6 +28,7 @@ async function main() {
     { role: "admin", email: env.SEED_ADMIN_EMAIL, password: env.SEED_ADMIN_PASSWORD, notes: "" },
     { role: "vendor", email: "techhub@vendly.local", password: PASSWORD, notes: `TechHub · join code ${vendors.techHub.vendorCode}` },
     { role: "vendor", email: "styleco@vendly.local", password: PASSWORD, notes: `StyleCo · join code ${vendors.styleCo.vendorCode}` },
+    { role: "vendor", email: "glowbeauty@ / soundcity@ / kickstep@vendly.local", password: PASSWORD, notes: "3 more vendors, nobody joined" },
     { role: "reseller", email: "ama@vendly.local", password: PASSWORD, notes: "AMA42 · joined TechHub + StyleCo" },
     { role: "reseller", email: "kofi@vendly.local", password: PASSWORD, notes: "KOFI7 · no vendors yet" },
   ]);

@@ -17,7 +17,8 @@ export async function listMyStores(req: Request, res: Response) {
 
 // GET /api/v1/reseller/vendors
 export async function listVendorsForReseller(req: Request, res: Response) {
-  ok(res, await membershipService.listVendorsForReseller(req.reseller, req.validated.query));
+  const { items, meta } = await membershipService.listVendorsForReseller(req.reseller, req.validated.query);
+  ok(res, items, meta);
 }
 
 // PATCH /api/v1/reseller/stores/:membershipId
