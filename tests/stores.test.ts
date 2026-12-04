@@ -99,6 +99,12 @@ describe("changes show up immediately (cache refresh)", () => {
     expect(closed.body.code).toBe("STORE_UNAVAILABLE");
     // Ama's other store is unaffected
     expect((await customer().get("/api/v1/store/AMA42/fashion")).status).toBe(200);
+    // Ama's dashboard shows the store as suspended (red dot), and the vendor stays in her Joined tab
+    const ama = await signIn("ama@vendly.local");
+    const stores = (await ama.get("/api/v1/reseller/stores")).body.data;
+    expect(Object.fromEntries(stores.map((s: any) => [s.storeSlug, s.storeStatus]))).toEqual({ gadgets: "suspended", fashion: "open" });
+    const joined = (await ama.get("/api/v1/reseller/vendors?tab=joined")).body.data;
+    expect(joined.find((v: any) => v.businessName === "TechHub")).toMatchObject({ canJoin: false, store: { storeStatus: "suspended" } });
 
     await admin.patch(`/api/v1/admin/vendors/${techHubId}/status`, { status: "approved" });
     expect((await customer().get("/api/v1/store/AMA42/gadgets")).status).toBe(200);
@@ -117,15 +123,18 @@ describe("the vendor directory (landing page)", () => {
   it("lists approved vendors with product counts and join links", async () => {
     const res = await customer().get("/api/v1/vendors");
     expect(res.body.data.map((v: any) => [v.businessName, v.productCount])).toEqual([
+      ["GlowBeauty", 4],
+      ["KickStep", 4],
+      ["SoundCity", 4],
       ["StyleCo", 6],
       ["TechHub", 6],
     ]);
-    expect(res.body.data[1].joinUrl).toBe("http://localhost:3000/join/TECHHUB");
+    expect(res.body.data[4].joinUrl).toBe("http://localhost:3000/join/TECHHUB");
   });
 
   it("filters by category", async () => {
     const res = await customer().get("/api/v1/vendors?category=fashion");
-    expect(res.body.data.map((v: any) => v.businessName)).toEqual(["StyleCo"]);
+    expect(res.body.data.map((v: any) => v.businessName)).toEqual(["KickStep", "StyleCo"]);
   });
 
   it("shows a vendor's page with sample photos but no prices", async () => {

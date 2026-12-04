@@ -84,9 +84,9 @@ Theme presets: `emerald`, `midnight`, `sunset`, `ocean`, `rose`, `gold`.
 
 | Method | Path | Body / query |
 |---|---|---|
-| GET | `/vendors?search=&category=` | Every approved vendor, each with `joined`, `canJoin` and (if joined) its `store` |
+| GET | `/vendors?tab=all\|joined&category=&search=&page=1&limit=10` | The **Join a vendor** page. Each vendor: `productCount`, `priceRange {min,max}` (base prices), 4 `sampleProducts` (title, slug, imageUrl, basePrice), `shipsFrom`, `joined`, `canJoin`, and if joined its `store` with `storeStatus` (`open` / `suspended`). Never `vendorPrice`. `meta`: `page, limit, total, counts { all, joined, categories: [{ slug, name, count }] }` (biggest category first). Order: `all` = not-joined first, then newest vendors; `joined` = newest joined first (best sellers first once orders exist) |
 | POST | `/memberships` | `{ vendorCode: "TECHHUB" }` (join link) **or** `{ vendorId }` (directory). Auto-approved. `201` = new store, `200` = already joined |
-| GET | `/stores` | My stores: `storeSlug`, `storeTitle`, `storeUrl`, `isOpen`, the vendor |
+| GET | `/stores` | My stores: `storeSlug`, `storeTitle`, `storeUrl`, `isOpen`, `storeStatus` (`open` / `suspended`; `paused` comes when vendors can pause their shop), the vendor |
 | PATCH | `/stores/:membershipId` | `{ storeSlug?, storeTitle? }`: rename. `409 STORE_SLUG_TAKEN` if the link is used by another of my stores |
 | DELETE | `/stores/:membershipId` | Leave the vendor. Rejoining later restores the same link |
 

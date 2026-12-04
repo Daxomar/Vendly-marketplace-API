@@ -665,7 +665,7 @@
           }
         },
         {
-          "name": "Browse vendors (joined / not joined)",
+          "name": "Join a vendor page (tabs, paging)",
           "event": [],
           "request": {
             "method": "GET",
@@ -676,7 +676,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reseller/vendors",
+              "raw": "{{baseUrl}}/api/v1/reseller/vendors?tab=all&page=1&limit=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -685,8 +685,35 @@
                 "v1",
                 "reseller",
                 "vendors"
+              ],
+              "query": [
+                {
+                  "key": "tab",
+                  "value": "all",
+                  "description": "all | joined"
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "disabled": true,
+                  "description": "category slug, e.g. fashion"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
-            }
+            },
+            "description": "The Join a vendor page: 10 vendors a page with product count, base price range, 4 sample products and (if joined) storeStatus. meta.counts feeds the cards and tabs."
           }
         },
         {

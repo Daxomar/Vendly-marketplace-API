@@ -1,14 +1,14 @@
 // Memberships: a reseller joining a vendor. Each membership is also one of
 // the reseller's stores (vendly.com/s/{resellerCode}/{storeSlug}).
 // Resellers are auto-approved for now.
-import { VendorMembership, VendorProfile, Product, Category } from "../../models/index.js";
+import { VendorMembership, VendorProfile, Product, Variant, Category } from "../../models/index.js";
 import { notFound, forbidden, conflict } from "../../utils/AppError.js";
 import { uniqueSlug, slugify } from "../../utils/slug.js";
 import { storeUrl, joinUrl } from "../../utils/links.js";
 import { invalidateStore } from "../store/storeCache.js";
 
 // What resellers may see about a vendor (never prices or payout details)
-const vendorSummaryFields = "businessName slug vendorCode description logoUrl categoryIds";
+const vendorSummaryFields = "businessName slug vendorCode description logoUrl categoryIds pickupLocation.city createdAt";
 
 // Active product counts for a list of vendors: { vendorId → count }
 async function productCounts(vendorIds: any[]) {
@@ -112,28 +112,145 @@ export async function listMyStores(reseller: any) {
   return memberships.map((m) => {
     const vendor = vendorById.get(m.vendorId.toString());
     const view = storeView(m, reseller, vendor, counts.get(m.vendorId.toString()) || 0);
-    // A suspended vendor's store stays listed but shows as paused
-    return { ...view, isOpen: vendor?.status === "approved" };
+    // A suspended vendor's store stays listed, shown as closed (red dot in the menu)
+    return { ...view, isOpen: vendor?.status === "approved", storeStatus: storeStatus(vendor) };
   });
 }
 
-// Every approved vendor, each marked joined or not (the dashboard's Vendors tab)
-export async function listVendorsForReseller(reseller: any, query: { search?: string; category?: string }) {
-  const vendors = await findDirectoryVendors(query);
-  const memberships = await VendorMembership.find({ resellerId: reseller._id, vendorId: { $in: vendors.map((v) => v._id) } });
-  const membershipByVendor = new Map(memberships.map((m) => [m.vendorId.toString(), m]));
-  const counts = await productCounts(vendors.map((v) => v._id));
+// Whether customers can buy from a store right now. "paused" is for later, when vendors
+// can pause their own shop (holiday mode); today a store is open or its vendor is suspended.
+function storeStatus(vendor: any): "open" | "suspended" {
+  return vendor?.status === "approved" ? "open" : "suspended";
+}
 
-  return vendors.map((v) => {
+// The "Join a vendor" page: vendors 10 at a page, with what a reseller needs to decide
+// (product count, base price range, 4 sample products). Never vendorPrice.
+// Order: tab "all" → vendors she hasn't joined first, then newest vendors.
+//        tab "joined" → her best sellers first once orders exist (Stage 4);
+//        until then, the ones she joined most recently.
+export async function listVendorsForReseller(
+  reseller: any,
+  query: { search?: string; category?: string; tab: "all" | "joined"; page: number; limit: number }
+) {
+  const memberships = await VendorMembership.find({ resellerId: reseller._id, status: { $in: ["approved", "blocked"] } });
+  const membershipByVendor = new Map(memberships.map((m) => [m.vendorId.toString(), m]));
+  const joinedIds = memberships.filter((m) => m.status === "approved").map((m) => m.vendorId);
+
+  // Joined vendors stay listed even if suspended (she should see that); otherwise approved only
+  const filter: Record<string, unknown> =
+    query.tab === "joined" ? { _id: { $in: joinedIds }, status: { $in: ["approved", "suspended"] } } : { status: "approved" };
+  if (query.search) filter.businessName = { $regex: escapeRegex(query.search), $options: "i" };
+  if (query.category) {
+    const category = await Category.findOne({ slug: query.category });
+    filter.categoryIds = category ? category._id : { $in: [] }; // unknown category → no vendors
+  }
+
+  const vendors = await VendorProfile.find(filter).select(vendorSummaryFields + " status").populate("categoryIds", "name slug").lean();
+  const isJoined = (v: any) => membershipByVendor.get(v._id.toString())?.status === "approved";
+  if (query.tab === "joined") {
+    // TODO Stage 4: sort by her sales with this vendor, then by joinedAt
+    const joinedAt = (v: any) => membershipByVendor.get(v._id.toString())?.joinedAt?.getTime() || 0;
+    vendors.sort((a, b) => joinedAt(b) - joinedAt(a));
+  } else {
+    vendors.sort((a: any, b: any) => Number(isJoined(a)) - Number(isJoined(b)) || b.createdAt - a.createdAt);
+  }
+
+  const total = vendors.length;
+  const pageVendors = vendors.slice((query.page - 1) * query.limit, query.page * query.limit);
+  const extras = await vendorExtras(pageVendors.map((v) => v._id));
+
+  const items = pageVendors.map((v: any) => {
     const m = membershipByVendor.get(v._id.toString());
     const joined = m?.status === "approved";
+    const extra = extras.get(v._id.toString());
     return {
-      ...vendorSummary(v, counts.get(v._id.toString()) || 0),
+      ...vendorSummary(v, extra?.productCount || 0),
+      shipsFrom: v.pickupLocation?.city || "",
+      priceRange: extra?.priceRange || null,
+      sampleProducts: extra?.sampleProducts || [],
       joined,
-      store: joined ? { membershipId: m._id, storeSlug: m.storeSlug, storeTitle: m.storeTitle, storeUrl: storeUrl(reseller.resellerCode, m.storeSlug) } : null,
-      canJoin: m?.status !== "blocked",
+      canJoin: m?.status !== "blocked" && v.status === "approved",
+      store: joined
+        ? {
+            membershipId: m._id,
+            storeSlug: m.storeSlug,
+            storeTitle: m.storeTitle,
+            storeUrl: storeUrl(reseller.resellerCode, m.storeSlug),
+            storeStatus: storeStatus(v),
+          }
+        : null,
     };
   });
+
+  return { items, meta: { page: query.page, limit: query.limit, total, counts: await vendorCounts(joinedIds) } };
+}
+
+// For the page's cards and tabs: all approved vendors, the ones she joined, and per category
+async function vendorCounts(joinedIds: any[]) {
+  const [all, joined, perCategory] = await Promise.all([
+    VendorProfile.countDocuments({ status: "approved" }),
+    VendorProfile.countDocuments({ _id: { $in: joinedIds }, status: { $in: ["approved", "suspended"] } }),
+    VendorProfile.aggregate([
+      { $match: { status: "approved" } },
+      { $unwind: "$categoryIds" },
+      { $group: { _id: "$categoryIds", count: { $sum: 1 } } },
+    ]),
+  ]);
+  const categories = await Category.find({ _id: { $in: perCategory.map((c) => c._id) } }).select("name slug sortOrder").lean();
+  const countById = new Map(perCategory.map((c) => [c._id.toString(), c.count]));
+  return {
+    all,
+    joined,
+    // Biggest first, so the laptop shows the busiest categories and tucks the rest under "More"
+    categories: categories
+      .map((c: any) => ({ slug: c.slug, name: c.name, count: countById.get(c._id.toString()) || 0 }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+  };
+}
+
+// Per vendor: active product count, base price range and 4 newest products (photo + "from" base price)
+async function vendorExtras(vendorIds: any[]) {
+  const products = await Product.find({ vendorId: { $in: vendorIds }, status: "active" })
+    .select("vendorId title slug images createdAt")
+    .sort({ createdAt: -1 })
+    .lean();
+  const variants = await Variant.find({ productId: { $in: products.map((p) => p._id) }, isActive: true })
+    .select("productId basePrice")
+    .lean();
+
+  const fromPrice = new Map<string, number>(); // productId → lowest base price
+  for (const v of variants) {
+    const key = v.productId.toString();
+    fromPrice.set(key, Math.min(fromPrice.get(key) ?? Infinity, v.basePrice));
+  }
+
+  const result = new Map<string, any>();
+  for (const p of products) {
+    const key = p.vendorId.toString();
+    const entry = result.get(key) || { productCount: 0, priceRange: null, sampleProducts: [] };
+    entry.productCount += 1;
+    const price = fromPrice.get(p._id.toString());
+    if (price !== undefined) {
+      entry.priceRange = entry.priceRange
+        ? { min: Math.min(entry.priceRange.min, price), max: Math.max(entry.priceRange.max, price) }
+        : { min: price, max: price };
+    }
+    if (entry.sampleProducts.length < 4) {
+      entry.sampleProducts.push({ title: p.title, slug: p.slug, imageUrl: p.images?.[0]?.url || "", basePrice: price ?? null });
+    }
+    result.set(key, entry);
+  }
+
+  // The range's top should be the most expensive variant, not just each product's cheapest
+  const maxByVendor = await Variant.aggregate([
+    { $match: { productId: { $in: products.map((p) => p._id) }, isActive: true } },
+    { $group: { _id: "$vendorId", max: { $max: "$basePrice" } } },
+  ]);
+  for (const row of maxByVendor) {
+    const entry = result.get(row._id.toString());
+    if (entry?.priceRange) entry.priceRange.max = Math.max(entry.priceRange.max, row.max);
+  }
+  return result;
 }
 
 async function findOwnMembership(reseller: any, membershipId: string) {

@@ -20,6 +20,7 @@ import {
 import { updateResellerProfileSchema, updateStoreConfigSchema } from "../modules/profiles/profile.validation.js";
 import {
   joinVendorSchema,
+  resellerVendorsQuerySchema,
   membershipIdParamsSchema,
   updateStoreSchema,
   directoryQuerySchema,
@@ -38,7 +39,7 @@ router.get("/store-config", profileController.getStoreConfig);
 router.patch("/store-config", validate({ body: updateStoreConfigSchema }), profileController.updateStoreConfig);
 
 // Vendors: browse all (marked joined / not joined) and join one
-router.get("/vendors", validate({ query: directoryQuerySchema }), membershipController.listVendorsForReseller);
+router.get("/vendors", validate({ query: resellerVendorsQuerySchema }), membershipController.listVendorsForReseller);
 router.post("/memberships", validate({ body: joinVendorSchema }), membershipController.joinVendor);
 
 // My stores (one per joined vendor): list, rename, leave

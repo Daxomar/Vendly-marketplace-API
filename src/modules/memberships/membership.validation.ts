@@ -34,8 +34,16 @@ export const updateStoreSchema = z
   })
   .refine((body) => body.storeSlug || body.storeTitle, { message: "Send storeSlug and/or storeTitle" });
 
-// GET /api/v1/reseller/vendors and /api/v1/vendors
+// GET /api/v1/vendors (public directory)
 export const directoryQuerySchema = z.object({
   search: z.string().trim().max(80).optional(),
   category: z.string().trim().max(60).optional(), // category slug
+});
+
+// GET /api/v1/reseller/vendors: the "Join a vendor" page. 10 a page by default.
+// tab "joined" = only vendors she sells for; otherwise every approved vendor.
+export const resellerVendorsQuerySchema = directoryQuerySchema.extend({
+  tab: z.enum(["all", "joined"]).default("all"),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
 });
