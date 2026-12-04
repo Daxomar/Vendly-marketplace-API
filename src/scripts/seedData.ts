@@ -362,8 +362,8 @@ export async function seedDatabase() {
   const kofiUser = await createAuthUser("Kofi Boateng", "kofi@vendly.local", PASSWORD, "user");
 
   // Fixed, memorable codes so links in the docs work
-  const ama = await ResellerProfile.findOneAndUpdate({ userId: amaUser.id }, { resellerCode: "AMA42" }, { returnDocument: "after" });
-  const kofi = await ResellerProfile.findOneAndUpdate({ userId: kofiUser.id }, { resellerCode: "KOFI7" }, { returnDocument: "after" });
+  const ama = await ResellerProfile.findOneAndUpdate({ userId: amaUser.id }, { resellerCode: "7KQ3MX" }, { returnDocument: "after" });
+  const kofi = await ResellerProfile.findOneAndUpdate({ userId: kofiUser.id }, { resellerCode: "R8TZ2H" }, { returnDocument: "after" });
   await StoreConfig.updateOne(
     { resellerId: ama._id },
     { "branding.tagline": "Gadgets and fits for campus 🔥", "contact.whatsapp": "0245556666" }

@@ -1,4 +1,4 @@
-// Redis cache for store lookups: "/s/AMA42/gadgets" → which reseller,
+// Redis cache for store lookups: "/s/7KQ3MX/gadgets" → which reseller,
 // vendor and branding. Every customer page view needs this, so caching it
 // saves several database queries per visit.
 //

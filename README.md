@@ -43,8 +43,8 @@ and only start Redis: `docker compose up -d redis`.
 | Vendor: TechHub (join code TECHHUB) | techhub@vendly.local | `Password123!` |
 | Vendor: StyleCo (join code STYLECO) | styleco@vendly.local | `Password123!` |
 | Vendors: GlowBeauty, SoundCity, KickStep (4 products each, nobody has joined them) | glowbeauty@ / soundcity@ / kickstep@vendly.local | `Password123!` |
-| Reseller: Ama (AMA42, joined TechHub and StyleCo) | ama@vendly.local | `Password123!` |
-| Reseller: Kofi (KOFI7, no vendors yet) | kofi@vendly.local | `Password123!` |
+| Reseller: Ama (7KQ3MX, joined TechHub and StyleCo) | ama@vendly.local | `Password123!` |
+| Reseller: Kofi (R8TZ2H, no vendors yet) | kofi@vendly.local | `Password123!` |
 
 `npm run seed` wipes and reloads the local database every time you run it.
 Product photos are real photos from [Unsplash](https://unsplash.com) (free under the Unsplash License), loaded from Unsplash when the page opens, so they need internet.

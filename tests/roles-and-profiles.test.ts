@@ -13,10 +13,10 @@ beforeAll(async () => {
 afterAll(stopTestApp);
 
 describe("reseller area (Ama)", () => {
-  it("/me shows Ama as a reseller with code AMA42", async () => {
+  it("/me shows Ama as a reseller with code 7KQ3MX", async () => {
     const res = await ama.get("/api/v1/me");
     expect(res.body.data.role).toBe("reseller");
-    expect(res.body.data.profile.resellerCode).toBe("AMA42");
+    expect(res.body.data.profile.resellerCode).toBe("7KQ3MX");
   });
 
   it("updates store branding without wiping other fields", async () => {
@@ -37,7 +37,7 @@ describe("reseller area (Ama)", () => {
     const res = await ama.patch("/api/v1/reseller/profile", { balances: { available: 999999 }, resellerCode: "HACK1", status: "active" });
     expect(res.status).toBe(200);
     expect(res.body.data.balances.available).toBe(0);
-    expect(res.body.data.resellerCode).toBe("AMA42");
+    expect(res.body.data.resellerCode).toBe("7KQ3MX");
   });
 
   it("saves payout details", async () => {

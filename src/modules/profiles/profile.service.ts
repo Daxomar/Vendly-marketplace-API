@@ -2,7 +2,7 @@
 //  - Resellers get a ResellerProfile + StoreConfig automatically at sign-up.
 //  - Vendors get a VendorProfile when an admin creates them (see modules/vendors).
 import { ResellerProfile, VendorProfile, StoreConfig } from "../../models/index.js";
-import { generateResellerCode } from "../../utils/codes.js";
+import { generateResellerCode, isDuplicateKey } from "../../utils/codes.js";
 import { notFound } from "../../utils/AppError.js";
 import { invalidateResellerStores } from "../store/storeCache.js";
 
@@ -16,21 +16,31 @@ function defaultStoreName(name: string) {
 
 // Creates the reseller profile + default store branding for a new user.
 // Safe to call twice: returns the existing profile if there is one.
+// The unique indexes are the real guard against two requests at the same
+// moment: a clash on userId means the profile now exists (return it); a clash
+// on resellerCode means we drew a taken code (draw again).
 export async function createResellerProfileForUser(user: AuthUser) {
   const existing = await ResellerProfile.findOne({ userId: user.id });
   if (existing) return existing;
 
-  const resellerCode = await generateResellerCode(user.name, async (code) =>
-    Boolean(await ResellerProfile.exists({ resellerCode: code }))
-  );
+  const codeTaken = async (code: string) => Boolean(await ResellerProfile.exists({ resellerCode: code }));
 
-  const profile = await ResellerProfile.create({
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    phoneNumber: user.phoneNumber || "",
-    resellerCode,
-  });
+  let profile: any = null;
+  for (let attempt = 0; !profile; attempt++) {
+    try {
+      profile = await ResellerProfile.create({
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        phoneNumber: user.phoneNumber || "",
+        resellerCode: await generateResellerCode(codeTaken),
+      });
+    } catch (err: any) {
+      if (isDuplicateKey(err, "userId")) return ResellerProfile.findOne({ userId: user.id });
+      if (isDuplicateKey(err, "resellerCode") && attempt < 3) continue;
+      throw err;
+    }
+  }
 
   await StoreConfig.create({
     resellerId: profile._id,

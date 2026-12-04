@@ -32,7 +32,7 @@ describe("reseller sign-up", () => {
     const res = await efua.get("/api/v1/me");
     expect(res.status).toBe(200);
     expect(res.body.data.role).toBe("reseller");
-    expect(res.body.data.profile.resellerCode).toMatch(/^EFUA\d+$/);
+    expect(res.body.data.profile.resellerCode).toMatch(/^[2-9A-HJKMNP-Z]{6}$/); // random, no name in it
 
     const store = await efua.get("/api/v1/reseller/store-config");
     expect(store.body.data.branding.storeName).toBe("Efua's Picks");

@@ -29,13 +29,13 @@ async function main() {
     { role: "vendor", email: "techhub@vendly.local", password: PASSWORD, notes: `TechHub · join code ${vendors.techHub.vendorCode}` },
     { role: "vendor", email: "styleco@vendly.local", password: PASSWORD, notes: `StyleCo · join code ${vendors.styleCo.vendorCode}` },
     { role: "vendor", email: "glowbeauty@ / soundcity@ / kickstep@vendly.local", password: PASSWORD, notes: "3 more vendors, nobody joined" },
-    { role: "reseller", email: "ama@vendly.local", password: PASSWORD, notes: "AMA42 · joined TechHub + StyleCo" },
-    { role: "reseller", email: "kofi@vendly.local", password: PASSWORD, notes: "KOFI7 · no vendors yet" },
+    { role: "reseller", email: "ama@vendly.local", password: PASSWORD, notes: "7KQ3MX · joined TechHub + StyleCo" },
+    { role: "reseller", email: "kofi@vendly.local", password: PASSWORD, notes: "R8TZ2H · no vendors yet" },
   ]);
   console.log("Try the stores (API):");
-  console.log(`  http://localhost:${env.PORT}/api/v1/store/AMA42/gadgets/products`);
-  console.log(`  http://localhost:${env.PORT}/api/v1/store/AMA42/fashion/products`);
-  console.log(`Customer links (once the frontend is ready): ${front}/s/AMA42/gadgets · ${front}/s/AMA42/fashion\n`);
+  console.log(`  http://localhost:${env.PORT}/api/v1/store/7KQ3MX/gadgets/products`);
+  console.log(`  http://localhost:${env.PORT}/api/v1/store/7KQ3MX/fashion/products`);
+  console.log(`Customer links (once the frontend is ready): ${front}/s/7KQ3MX/gadgets · ${front}/s/7KQ3MX/fashion\n`);
 
   await disconnectRedis();
   await disconnectMongo();

@@ -69,6 +69,16 @@ Store errors: `404 STORE_NOT_FOUND` (no such link) · `403 STORE_UNAVAILABLE` (r
 suspended, or the reseller left that vendor) · `404 PRODUCT_NOT_FOUND`.
 Store lookups are cached in Redis for 5 minutes and cleared the moment anything about the store changes.
 
+**Store links can't be farmed.** `resellerCode` is 6 random characters with no name in it (`7KQ3MX`,
+no 0/O/1/I/L; about 887 million possibilities). One IP that gets 30 `STORE_NOT_FOUND` in 10 minutes
+gets `429 RATE_LIMITED` on `/store/*` until the window ends (`middleware/storeMissLimiter.ts`, counts in Redis).
+Later: a reseller may claim a handle (`/s/amasgadgets`); her random code keeps working.
+
+**Login limits** (Better Auth, per IP, counts in Redis, off in tests): sign-in 30 per 5 min,
+sign-up 30 per 10 min, password reset and verification emails 5 per 15 min, anything else 100 a
+minute. Generous because campus Wi-Fi and mobile networks put many people behind one IP.
+Over the limit: `429` from Better Auth.
+
 ## Reseller (`/api/v1/reseller`, role `user`)
 
 | Method | Path | Body |

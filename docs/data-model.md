@@ -9,7 +9,7 @@ Better Auth user ──(userId)── ResellerProfile ──── StoreConfig (
        │                            │
        │                            └── VendorMembership ── VendorProfile ──(userId)── Better Auth user
        │                                  (= one store:                │
-       │                                   /s/AMA42/gadgets)           ├── Product ── Variant (price, stock)
+       │                                   /s/7KQ3MX/gadgets)           ├── Product ── Variant (price, stock)
        │                                                               │
        └── role: admin | vendor | user(reseller)          ResellerPrice (reseller × variant)
 
@@ -37,7 +37,7 @@ Category (platform-wide) ── Product
 |---|---|
 | userId | → Better Auth user id (string), unique |
 | name, email, phoneNumber | copied from the user for fast lists |
-| resellerCode | unique, used in store links (`AMA42`) |
+| resellerCode | unique, used in store links (`7KQ3MX`) |
 | status | `active` / `suspended` |
 | balances.pending / available / paidOut | pesewas; only commission/payout code changes these |
 | totalSales | count of completed items |

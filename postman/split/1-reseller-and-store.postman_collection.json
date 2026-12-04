@@ -1103,7 +1103,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1111,7 +1111,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42"
+                "7KQ3MX"
               ]
             }
           }
@@ -1128,7 +1128,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/gadgets",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1136,7 +1136,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "gadgets"
               ]
             }
@@ -1154,7 +1154,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products?page=1&limit=24",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/gadgets/products?page=1&limit=24",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1162,7 +1162,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "gadgets",
                 "products"
               ],
@@ -1191,7 +1191,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products/iphone-15",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/gadgets/products/iphone-15",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1199,7 +1199,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "gadgets",
                 "products",
                 "iphone-15"
@@ -1220,7 +1220,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/fashion/products",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/fashion/products",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1228,7 +1228,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "fashion",
                 "products"
               ]
@@ -1247,7 +1247,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/nope",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/nope",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1255,7 +1255,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "nope"
               ]
             }
