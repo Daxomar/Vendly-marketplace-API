@@ -102,6 +102,19 @@ Theme presets: `emerald`, `midnight`, `sunset`, `ocean`, `rose`, `gold`.
 
 New stores are named from the vendor's main category: TechHub (Phones & Accessories) → `gadgets`, "Ama's Gadgets".
 
+**Explore products** (one vendor's shop, before and after joining). `:slug` is the vendor's slug.
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/reseller/vendors/:slug` | Header: name, logo, categories, ships from, product count, `status` (open / suspended), `joined`, `canJoin`. Joined: `store` with `storeUrl`, a ready `caption` and `productsWithProfit` |
+| GET | `/reseller/vendors/:slug/products?q=&category=&profit=all\|none\|has&sort=newest\|price-asc\|price-desc\|profit&page=&limit=12` | Cards: photo, option count, `basePrice {min,max}`, `stock` (in / low / out, low = 5 or fewer left). Joined: `profit {min,max}`, `sellsFrom`, `hasProfit`, `needsUpdate`. `meta.categories` (chips), `meta.profitCounts` (joined) |
+| GET | `/reseller/vendors/:slug/products/:productSlug` | Product page: description, photos, videos, options with stock, `previous` / `next`. Joined: `membershipId`, `markup`, `profit`, `nextNoProfit`, `noProfitCount` |
+
+Saving profit and the share kit use the store endpoints below with `membershipId`. `PUT .../price`
+also answers `firstProfit: true` the first time a reseller earns anything (the app shows confetti once).
+`needsUpdate`: she set a full price for an option and the vendor's price has since risen above it, so
+that option sells at base and earns her nothing until she updates it.
+
 **A store's products, my prices and the share kit** (Stage 3). `:membershipId` is one of *my* open stores.
 
 | Method | Path | Body / query |

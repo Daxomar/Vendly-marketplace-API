@@ -25,6 +25,8 @@ import {
   updateStoreSchema,
   directoryQuerySchema,
 } from "../modules/memberships/membership.validation.js";
+import * as exploreController from "../modules/explore/explore.controller.js";
+import { exploreVendorParamsSchema, exploreProductParamsSchema, exploreProductsQuerySchema } from "../modules/explore/explore.validation.js";
 
 const router = Router();
 
@@ -41,6 +43,15 @@ router.patch("/store-config", validate({ body: updateStoreConfigSchema }), profi
 // Vendors: browse all (marked joined / not joined) and join one
 router.get("/vendors", validate({ query: resellerVendorsQuerySchema }), membershipController.listVendorsForReseller);
 router.post("/memberships", validate({ body: joinVendorSchema }), membershipController.joinVendor);
+
+// Explore products: one vendor's shop (base prices before joining, her profit after)
+router.get("/vendors/:slug", validate({ params: exploreVendorParamsSchema }), exploreController.getVendor);
+router.get(
+  "/vendors/:slug/products",
+  validate({ params: exploreVendorParamsSchema, query: exploreProductsQuerySchema }),
+  exploreController.listProducts
+);
+router.get("/vendors/:slug/products/:productSlug", validate({ params: exploreProductParamsSchema }), exploreController.getProduct);
 
 // My stores (one per joined vendor): list, rename, leave
 router.get("/stores", membershipController.listMyStores);

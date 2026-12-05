@@ -142,6 +142,11 @@ export async function setProductPrice(
     }
   }
 
+  // Her first profit anywhere? (The app celebrates that one with confetti.)
+  const hadProfitBefore = Boolean(
+    (await ResellerMarkup.exists({ resellerId: reseller._id, markup: { $gt: 0 } })) || (await ResellerPrice.exists({ resellerId: reseller._id }))
+  );
+
   if (input.markup !== undefined) {
     if (input.markup === null) await ResellerMarkup.deleteOne({ resellerId: reseller._id, productId: product._id });
     else
@@ -156,7 +161,8 @@ export async function setProductPrice(
     else await ResellerPrice.updateOne({ resellerId: reseller._id, variantId: o.variantId }, { $set: { ...ids, price: o.price } }, { upsert: true });
   }
 
-  return getCatalogueProduct(reseller, membershipId, productSlug);
+  const view: any = await getCatalogueProduct(reseller, membershipId, productSlug);
+  return { ...view, firstProfit: !hadProfitBefore && view.profitTo > 0 };
 }
 
 // ── Share kit ─────────────────────────────────────────────
