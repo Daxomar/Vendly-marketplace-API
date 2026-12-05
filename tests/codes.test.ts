@@ -2,7 +2,7 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { randomResellerCode, generateResellerCode, generateVendorCode } from "../src/utils/codes.js";
 import { startTestApp, stopTestApp } from "./helpers.js";
-import { createResellerProfileForUser } from "../src/modules/profiles/profile.service.js";
+import { findOrCreateResellerProfile } from "../src/modules/profiles/profile.service.js";
 
 beforeAll(startTestApp);
 afterAll(stopTestApp);
@@ -25,7 +25,7 @@ describe("reseller codes", () => {
 
   it("one profile per user, even when sign-up runs twice at the same moment", async () => {
     const user = { id: "race-user-1", name: "Esi Race", email: "esi.race@vendly.local" };
-    const [a, b] = await Promise.all([createResellerProfileForUser(user), createResellerProfileForUser(user)]);
+    const [a, b] = await Promise.all([findOrCreateResellerProfile(user), findOrCreateResellerProfile(user)]);
     expect(String(a._id)).toBe(String(b._id));
   });
 });

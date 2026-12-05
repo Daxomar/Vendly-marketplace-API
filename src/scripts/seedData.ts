@@ -21,8 +21,9 @@ import {
 import * as vendorService from "../modules/vendors/vendor.service.js";
 import { slugify } from "../utils/slug.js";
 import { cedisToPesewas } from "../utils/money.js";
+import { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_USER_PASSWORD } from "./seedLogins.js";
 
-export const PASSWORD = env.SEED_USER_PASSWORD;
+export const PASSWORD = SEED_USER_PASSWORD;
 // Real product photos from Unsplash (free to use under the Unsplash License). The id is the
 // end of the photo's page link: unsplash.com/photos/<slug>-<id>. A product without one gets a
 // labelled placeholder.
@@ -302,7 +303,7 @@ export async function seedDatabase() {
   await wipeDatabase();
 
   // Admin
-  await createAuthUser("Vendly Admin", env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD, "admin");
+  await createAuthUser("Vendly Admin", SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, "admin");
 
   // Categories
   const categories: Record<string, any> = {};

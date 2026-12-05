@@ -6,6 +6,7 @@ import { env } from "../config/env.js";
 import { connectMongo, disconnectMongo } from "../db/mongo.js";
 import { connectRedis, disconnectRedis } from "../db/redis.js";
 import { seedDatabase, PASSWORD } from "./seedData.js";
+import { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } from "./seedLogins.js";
 
 if (env.isProduction) {
   console.error("❌ Refusing to seed: NODE_ENV is production");
@@ -25,7 +26,7 @@ async function main() {
   console.log(`Ama has set her own price on ${counts.amaPrices} TechHub items (the rest sell at base price)\n`);
   console.log("Logins (all emails are pre-verified):");
   console.table([
-    { role: "admin", email: env.SEED_ADMIN_EMAIL, password: env.SEED_ADMIN_PASSWORD, notes: "" },
+    { role: "admin", email: SEED_ADMIN_EMAIL, password: SEED_ADMIN_PASSWORD, notes: "" },
     { role: "vendor", email: "techhub@vendly.local", password: PASSWORD, notes: `TechHub · join code ${vendors.techHub.vendorCode}` },
     { role: "vendor", email: "styleco@vendly.local", password: PASSWORD, notes: `StyleCo · join code ${vendors.styleCo.vendorCode}` },
     { role: "vendor", email: "glowbeauty@ / soundcity@ / kickstep@vendly.local", password: PASSWORD, notes: "3 more vendors, nobody joined" },

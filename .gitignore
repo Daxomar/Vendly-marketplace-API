@@ -16,3 +16,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Redis snapshot written when redis-server runs in this folder
+dump.rdb

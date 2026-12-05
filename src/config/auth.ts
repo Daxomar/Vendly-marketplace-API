@@ -15,7 +15,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { env, features } from "./env.js";
 import { authDb, mongoClient } from "../db/mongo.js";
 import { sendVerificationEmail, sendResetPasswordEmail } from "../lib/email/email.service.js";
-import { createResellerProfileForUser, syncResellerProfileFromUser } from "../modules/profiles/profile.service.js";
+import { findOrCreateResellerProfile, syncResellerProfileFromUser } from "../modules/profiles/profile.service.js";
 import { logger } from "../lib/logger.js";
 import { redisRateLimitStorage } from "../db/redisRateLimit.js";
 
@@ -104,7 +104,7 @@ export const auth = betterAuth({
           // Vendors and admins get their profiles elsewhere.
           if ((user.role || "user") !== "user") return;
           try {
-            await createResellerProfileForUser(user);
+            await findOrCreateResellerProfile(user);
           } catch (err: any) {
             // Don't block sign-up; GET /me creates the profile if it's missing
             logger.error("Could not create reseller profile at sign-up", { userId: user.id, message: err.message });

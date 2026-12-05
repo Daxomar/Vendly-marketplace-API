@@ -19,7 +19,7 @@ function defaultStoreName(name: string) {
 // The unique indexes are the real guard against two requests at the same
 // moment: a clash on userId means the profile now exists (return it); a clash
 // on resellerCode means we drew a taken code (draw again).
-export async function createResellerProfileForUser(user: AuthUser) {
+export async function findOrCreateResellerProfile(user: AuthUser) {
   const existing = await ResellerProfile.findOne({ userId: user.id });
   if (existing) return existing;
 
@@ -61,7 +61,7 @@ export async function getMe(user: Express.Request["user"]) {
 
   if (user.role === "user") {
     // Self-heal: if sign-up's profile step ever failed, create it now
-    profile = await createResellerProfileForUser(user);
+    profile = await findOrCreateResellerProfile(user);
   } else if (user.role === "vendor") {
     profile = await VendorProfile.findOne({ userId: user.id });
   }

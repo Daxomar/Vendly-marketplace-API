@@ -25,7 +25,7 @@ export function randomResellerCode() {
 }
 
 // "7KQ3MX". A clash is near impossible, but we still check; the caller's
-// unique index is the final guard (see createResellerProfileForUser).
+// unique index is the final guard (see findOrCreateResellerProfile).
 export async function generateResellerCode(isTaken: (code: string) => Promise<boolean>) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomResellerCode();
