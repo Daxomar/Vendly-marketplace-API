@@ -22,7 +22,7 @@ const categorySchema = new mongoose.Schema(
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     parentId: { type: mongoose.Schema.Types.ObjectId, ref: "Category", default: null },
     // Short word for default store names: a reseller joining a "Phones &
-    // Accessories" vendor gets "Ama's Gadgets" at /s/AMA42/gadgets
+    // Accessories" vendor gets "Ama's Gadgets" at /s/7KQ3MX/gadgets
     storeLabel: { type: String, trim: true, default: "" },
     attributeTemplate: { type: [attributeFieldSchema], default: [] },
     sortOrder: { type: Number, default: 0 },

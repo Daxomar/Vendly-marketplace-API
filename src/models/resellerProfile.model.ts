@@ -23,7 +23,7 @@ const resellerProfileSchema = new mongoose.Schema(
     email: { type: String, required: true, trim: true, lowercase: true },
     phoneNumber: { type: String, trim: true },
 
-    // Public code used in store links: /s/AMA42/gadgets
+    // Public code used in store links: /s/7KQ3MX/gadgets
     resellerCode: { type: String, required: true, unique: true, trim: true, uppercase: true },
 
     status: { type: String, enum: ["active", "suspended"], default: "active" },

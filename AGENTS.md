@@ -88,4 +88,4 @@ No try/catch in controllers: Express 5 sends thrown errors to `middleware/errorH
 - **Variant** = the buyable unit (e.g. 128GB / Black). Prices and stock live here.
 - **vendorPrice** = what the vendor receives. **basePrice** = what resellers see as base.
 - **resellerCode** = in store links. **vendorCode** = in join links only.
-- **storeSlug** = the second half of a store link (`/s/AMA42/gadgets`), unique per reseller.
+- **storeSlug** = the second half of a store link (`/s/7KQ3MX/gadgets`), unique per reseller.

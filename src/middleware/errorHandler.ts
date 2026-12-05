@@ -14,6 +14,7 @@ import { env } from "../config/env.js";
 export function errorHandler(err: any, req: Request, res: Response, _next: NextFunction) {
   // 1. Errors we threw on purpose (AppError, badRequest(), notFound()...)
   if (err instanceof AppError) {
+    res.locals.errorCode = err.code; // read by storeMissLimiter
     return res.status(err.status).json({
       success: false,
       code: err.code,

@@ -749,6 +749,123 @@
           }
         },
         {
+          "name": "Explore products: vendor header",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/vendors/techhub",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "vendors",
+                "techhub"
+              ],
+              "query": []
+            },
+            "description": "One vendor's page header. Joined: her store link, a ready store caption and how many products have her profit. Not joined: canJoin. Never vendorPrice."
+          }
+        },
+        {
+          "name": "Explore products: grid",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/vendors/techhub/products?profit=all&sort=newest&page=1&limit=12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "vendors",
+                "techhub",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "disabled": true,
+                  "description": "category slug from meta.categories"
+                },
+                {
+                  "key": "profit",
+                  "value": "all",
+                  "description": "all | none | has (joined only)"
+                },
+                {
+                  "key": "sort",
+                  "value": "newest",
+                  "description": "newest | price-asc | price-desc | profit"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": "Products at base prices; once joined also profit range, sellsFrom, hasProfit and needsUpdate (her price fell below a new base). meta.categories = chips, meta.profitCounts = the All / No profit / Has profit filter."
+          }
+        },
+        {
+          "name": "Explore products: product page",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/vendors/techhub/products/iphone-15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "vendors",
+                "techhub",
+                "products",
+                "iphone-15"
+              ],
+              "query": []
+            },
+            "description": "Description, photos, options with stock state, previous/next. Joined: membershipId (for Save profit and the share kit), markup, profit, nextNoProfit and noProfitCount for 'Price your next product'."
+          }
+        },
+        {
           "name": "Join TechHub by code (saves membershipId)",
           "event": [
             {
@@ -1874,7 +1991,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/resellers?search=AMA42",
+              "raw": "{{baseUrl}}/api/v1/admin/resellers?search=7KQ3MX",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1887,7 +2004,7 @@
               "query": [
                 {
                   "key": "search",
-                  "value": "AMA42"
+                  "value": "7KQ3MX"
                 }
               ]
             }
@@ -2370,7 +2487,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2378,7 +2495,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42"
+                "7KQ3MX"
               ]
             }
           }
@@ -2395,7 +2512,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/gadgets",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2403,7 +2520,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "gadgets"
               ]
             }
@@ -2421,7 +2538,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products?page=1&limit=24",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/gadgets/products?page=1&limit=24",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2429,7 +2546,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "gadgets",
                 "products"
               ],
@@ -2458,7 +2575,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/gadgets/products/iphone-15",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/gadgets/products/iphone-15",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2466,7 +2583,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "gadgets",
                 "products",
                 "iphone-15"
@@ -2487,7 +2604,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/fashion/products",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/fashion/products",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2495,7 +2612,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "fashion",
                 "products"
               ]
@@ -2514,7 +2631,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/store/AMA42/nope",
+              "raw": "{{baseUrl}}/api/v1/store/7KQ3MX/nope",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2522,7 +2639,7 @@
                 "api",
                 "v1",
                 "store",
-                "AMA42",
+                "7KQ3MX",
                 "nope"
               ]
             }

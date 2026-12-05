@@ -36,7 +36,7 @@ describe("managing vendors", () => {
     expect(res.body.data.account.email).toBe("techhub@vendly.local");
     expect(res.body.data.joinUrl).toMatch(/\/join\/TECHHUB$/);
     expect(res.body.data.productCount).toBeGreaterThan(0);
-    expect(res.body.data.resellers.map((r: any) => r.resellerCode)).toContain("AMA42");
+    expect(res.body.data.resellers.map((r: any) => r.resellerCode)).toContain("7KQ3MX");
     expect(res.body.data.resellers[0].storeUrl).toMatch(/\/s\//);
   });
 
@@ -131,7 +131,7 @@ describe("managing admins", () => {
 
 describe("managing resellers", () => {
   it("lists resellers with their store counts", async () => {
-    const res = await admin.get("/api/v1/admin/resellers?search=AMA42");
+    const res = await admin.get("/api/v1/admin/resellers?search=7KQ3MX");
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].storeCount).toBe(2);
   });
@@ -139,7 +139,7 @@ describe("managing resellers", () => {
   it("shows one reseller in full: account, balances and all their stores", async () => {
     const res = await admin.get(`/api/v1/admin/resellers/${seed.resellers.ama._id}`);
     expect(res.status).toBe(200);
-    expect(res.body.data.reseller.resellerCode).toBe("AMA42");
+    expect(res.body.data.reseller.resellerCode).toBe("7KQ3MX");
     expect(res.body.data.account.emailVerified).toBe(true);
     expect(res.body.data.reseller.balances).toBeDefined();
     expect(res.body.data.stores.map((s: any) => s.storeSlug).sort()).toEqual(["fashion", "gadgets"]);
@@ -155,15 +155,15 @@ describe("managing resellers", () => {
   it("suspending a reseller locks their dashboard and closes their stores", async () => {
     const amaId = seed.resellers.ama._id.toString();
     const ama = await signIn("ama@vendly.local");
-    expect((await newClient().get("/api/v1/store/AMA42/gadgets")).status).toBe(200); // cached now
+    expect((await newClient().get("/api/v1/store/7KQ3MX/gadgets")).status).toBe(200); // cached now
 
     await admin.patch(`/api/v1/admin/resellers/${amaId}/status`, { status: "suspended" });
     expect((await ama.get("/api/v1/reseller/profile")).body.code).toBe("ACCOUNT_SUSPENDED");
-    const store = await newClient().get("/api/v1/store/AMA42/gadgets");
+    const store = await newClient().get("/api/v1/store/7KQ3MX/gadgets");
     expect(store.status).toBe(403);
     expect(store.body.code).toBe("STORE_UNAVAILABLE");
 
     await admin.patch(`/api/v1/admin/resellers/${amaId}/status`, { status: "active" });
-    expect((await newClient().get("/api/v1/store/AMA42/gadgets")).status).toBe(200);
+    expect((await newClient().get("/api/v1/store/7KQ3MX/gadgets")).status).toBe(200);
   });
 });

@@ -837,7 +837,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/resellers?search=AMA42",
+              "raw": "{{baseUrl}}/api/v1/admin/resellers?search=7KQ3MX",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -850,7 +850,7 @@
               "query": [
                 {
                   "key": "search",
-                  "value": "AMA42"
+                  "value": "7KQ3MX"
                 }
               ]
             }

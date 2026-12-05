@@ -109,7 +109,7 @@ describe("a vendor's products", () => {
     const res = await techhub.delete(`/api/v1/vendor/products/${productId}`);
     expect(res.body.data.status).toBe("archived");
     expect((await techhub.get("/api/v1/vendor/products?q=Smart")).body.meta.total).toBe(0);
-    expect((await customer().get("/api/v1/store/AMA42/gadgets/products/smart-watch-s2")).body.code).toBe("PRODUCT_NOT_FOUND");
+    expect((await customer().get("/api/v1/store/7KQ3MX/gadgets/products/smart-watch-s2")).body.code).toBe("PRODUCT_NOT_FOUND");
   });
 });
 
@@ -141,7 +141,7 @@ describe("a reseller's catalogue and prices", () => {
     expect(res.status).toBe(200);
     const black128 = res.body.data.variants.find((v: any) => v.label === "128GB / Black");
     expect(black128).toMatchObject({ basePrice: 950000, override: 990000, yourPrice: 990000, customerPrice: 990000, profit: 40000 });
-    expect(res.body.data.productUrl).toMatch(/\/s\/AMA42\/gadgets\/p\/iphone-15$/);
+    expect(res.body.data.productUrl).toMatch(/\/s\/7KQ3MX\/gadgets\/p\/iphone-15$/);
     expect(JSON.stringify(res.body)).not.toMatch(/vendorPrice|margin/);
   });
 
@@ -152,7 +152,7 @@ describe("a reseller's catalogue and prices", () => {
     expect(res.body.data.variants.every((v: any) => v.profit === 4000 && v.customerPrice === v.basePrice + 4000)).toBe(true);
 
     // Customers see the same prices in the store
-    const store = (await customer().get("/api/v1/store/AMA42/fashion/products/mens-kaftan-set")).body.data;
+    const store = (await customer().get("/api/v1/store/7KQ3MX/fashion/products/mens-kaftan-set")).body.data;
     expect(store.variants.map((v: any) => v.price)).toEqual(res.body.data.variants.map((v: any) => v.customerPrice));
   });
 
@@ -200,7 +200,7 @@ describe("a reseller's catalogue and prices", () => {
   it("lists the store's products with what I earn on each", async () => {
     const res = await ama.get(`/api/v1/reseller/stores/${gadgetsId}/products?limit=50`);
     expect(res.status).toBe(200);
-    expect(res.body.meta.storeUrl).toMatch(/\/s\/AMA42\/gadgets$/);
+    expect(res.body.meta.storeUrl).toMatch(/\/s\/7KQ3MX\/gadgets$/);
     const iphone = res.body.data.find((p: any) => p.slug === "iphone-15");
     expect(iphone.profitTo).toBe(40000);
     expect(iphone.profitFrom).toBe(0);

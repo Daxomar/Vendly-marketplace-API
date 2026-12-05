@@ -4,6 +4,7 @@ import { Router } from "express";
 import { lenientLimiter } from "../middleware/rateLimiters.js";
 import { validate } from "../middleware/validate.js";
 import { resolveStore } from "../middleware/resolveStore.js";
+import { storeMissLimiter } from "../middleware/storeMissLimiter.js";
 import * as categoryController from "../modules/catalog/category.controller.js";
 import * as directoryController from "../modules/directory/directory.controller.js";
 import * as storeController from "../modules/store/store.controller.js";
@@ -21,7 +22,9 @@ router.get("/categories", categoryController.listCategories);
 router.get("/vendors", validate({ query: directoryQuerySchema }), directoryController.listDirectory);
 router.get("/vendors/:slug", validate({ params: vendorSlugParamsSchema }), directoryController.getDirectoryVendor);
 
-// Stores: /store/AMA42 (all her stores) and /store/AMA42/gadgets/...
+// Stores: /store/7KQ3MX (all her stores) and /store/7KQ3MX/gadgets/...
+// Too many "store not found" from one IP = someone guessing links: blocked for a while.
+router.use("/store", storeMissLimiter);
 router.get("/store/:resellerCode", validate({ params: resellerParamsSchema }), storeController.getResellerHub);
 router.get("/store/:resellerCode/:storeSlug", validate({ params: storeParamsSchema }), resolveStore, storeController.getStoreInfo);
 router.get(

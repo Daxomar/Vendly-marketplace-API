@@ -69,6 +69,16 @@ Store errors: `404 STORE_NOT_FOUND` (no such link) · `403 STORE_UNAVAILABLE` (r
 suspended, or the reseller left that vendor) · `404 PRODUCT_NOT_FOUND`.
 Store lookups are cached in Redis for 5 minutes and cleared the moment anything about the store changes.
 
+**Store links can't be farmed.** `resellerCode` is 6 random characters with no name in it (`7KQ3MX`,
+no 0/O/1/I/L; about 887 million possibilities). One IP that gets 30 `STORE_NOT_FOUND` in 10 minutes
+gets `429 RATE_LIMITED` on `/store/*` until the window ends (`middleware/storeMissLimiter.ts`, counts in Redis).
+Later: a reseller may claim a handle (`/s/amasgadgets`); her random code keeps working.
+
+**Login limits** (Better Auth, per IP, counts in Redis, off in tests): sign-in 30 per 5 min,
+sign-up 30 per 10 min, password reset and verification emails 5 per 15 min, anything else 100 a
+minute. Generous because campus Wi-Fi and mobile networks put many people behind one IP.
+Over the limit: `429` from Better Auth.
+
 ## Reseller (`/api/v1/reseller`, role `user`)
 
 | Method | Path | Body |
@@ -91,6 +101,19 @@ Theme presets: `emerald`, `midnight`, `sunset`, `ocean`, `rose`, `gold`.
 | DELETE | `/stores/:membershipId` | Leave the vendor. Rejoining later restores the same link |
 
 New stores are named from the vendor's main category: TechHub (Phones & Accessories) → `gadgets`, "Ama's Gadgets".
+
+**Explore products** (one vendor's shop, before and after joining). `:slug` is the vendor's slug.
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/reseller/vendors/:slug` | Header: name, logo, categories, ships from, product count, `status` (open / suspended), `joined`, `canJoin`. Joined: `store` with `storeUrl`, a ready `caption` and `productsWithProfit` |
+| GET | `/reseller/vendors/:slug/products?q=&category=&profit=all\|none\|has&sort=newest\|price-asc\|price-desc\|profit&page=&limit=12` | Cards: photo, option count, `basePrice {min,max}`, `stock` (in / low / out, low = 5 or fewer left). Joined: `profit {min,max}`, `sellsFrom`, `hasProfit`, `needsUpdate`. `meta.categories` (chips), `meta.profitCounts` (joined) |
+| GET | `/reseller/vendors/:slug/products/:productSlug` | Product page: description, photos, videos, options with stock, `previous` / `next`. Joined: `membershipId`, `markup`, `profit`, `nextNoProfit`, `noProfitCount` |
+
+Saving profit and the share kit use the store endpoints below with `membershipId`. `PUT .../price`
+also answers `firstProfit: true` the first time a reseller earns anything (the app shows confetti once).
+`needsUpdate`: she set a full price for an option and the vendor's price has since risen above it, so
+that option sells at base and earns her nothing until she updates it.
 
 **A store's products, my prices and the share kit** (Stage 3). `:membershipId` is one of *my* open stores.
 

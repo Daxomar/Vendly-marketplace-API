@@ -61,9 +61,6 @@ export const env = {
   WITHDRAWAL_FEE_PESEWAS: num(process.env.WITHDRAWAL_FEE_PESEWAS, 0),
   MIN_WITHDRAWAL_PESEWAS: num(process.env.MIN_WITHDRAWAL_PESEWAS, 0),
 
-  SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL || "admin@vendly.local",
-  SEED_ADMIN_PASSWORD: process.env.SEED_ADMIN_PASSWORD || "ChangeMe123!",
-  SEED_USER_PASSWORD: process.env.SEED_USER_PASSWORD || "Password123!",
 };
 
 // Feature flags derived from which keys are filled in

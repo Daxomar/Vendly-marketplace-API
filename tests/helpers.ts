@@ -7,10 +7,11 @@ import { connectMongo, disconnectMongo } from "../src/db/mongo.js";
 import { connectRedis, disconnectRedis } from "../src/db/redis.js";
 import { seedDatabase, PASSWORD } from "../src/scripts/seedData.js";
 import { env } from "../src/config/env.js";
+import { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } from "../src/scripts/seedLogins.js";
 
 export { PASSWORD };
-export const ADMIN_EMAIL = env.SEED_ADMIN_EMAIL;
-export const ADMIN_PASSWORD = env.SEED_ADMIN_PASSWORD;
+export const ADMIN_EMAIL = SEED_ADMIN_EMAIL;
+export const ADMIN_PASSWORD = SEED_ADMIN_PASSWORD;
 const ORIGIN = "http://localhost:3000"; // Better Auth requires an Origin on logged-in POSTs
 
 // Connect + load fresh seed data (call in beforeAll)
