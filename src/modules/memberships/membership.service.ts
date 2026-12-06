@@ -6,6 +6,7 @@ import { notFound, forbidden, conflict } from "../../utils/AppError.js";
 import { uniqueSlug, slugify } from "../../utils/slug.js";
 import { storeUrl, joinUrl } from "../../utils/links.js";
 import { invalidateStore } from "../store/storeCache.js";
+import { getSettings } from "../settings/settings.service.js";
 
 // What resellers may see about a vendor (never prices or payout details)
 const vendorSummaryFields = "businessName slug vendorCode description logoUrl categoryIds pickupLocation.city createdAt";
@@ -61,6 +62,20 @@ async function defaultStoreNames(reseller: any, vendor: any) {
 
 // ── Reseller actions ───────────────────────────────────────
 
+// The admin can make resellers wait N days before rejoining a vendor they left
+// (Settings → Marketplace rules), so nobody hops in and out.
+async function checkRejoinWait(membership: any, vendor: any) {
+  const { rejoinWait } = await getSettings();
+  if (!rejoinWait.enabled || membership.status !== "left" || !membership.leftAt) return;
+  const availableAt = new Date(membership.leftAt.getTime() + rejoinWait.days * 24 * 60 * 60 * 1000);
+  if (availableAt > new Date()) {
+    const when = availableAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Accra" });
+    throw conflict("REJOIN_TOO_SOON", `You left ${vendor.businessName} recently. You can join again from ${when}.`, {
+      availableAt: availableAt.toISOString(),
+    });
+  }
+}
+
 // Join by code (from a join link) or by vendor id (from the directory).
 // Joining twice is harmless: it returns the existing store.
 export async function joinVendor(reseller: any, input: { vendorCode?: string; vendorId?: string }) {
@@ -81,7 +96,9 @@ export async function joinVendor(reseller: any, input: { vendorCode?: string; ve
   if (membership?.status === "approved") {
     alreadyMember = true;
   } else if (membership) {
-    // Rejoining after leaving: same store link as before
+    // Rejoining after leaving: same store link as before, unless the admin's
+    // rejoin wait is on and she left too recently
+    await checkRejoinWait(membership, vendor);
     membership.status = "approved";
     membership.joinedAt = new Date();
     await membership.save();
@@ -283,6 +300,7 @@ export async function leaveVendor(reseller: any, membershipId: string) {
   const membership = await findOwnMembership(reseller, membershipId);
   if (membership.status === "approved") {
     membership.status = "left";
+    membership.leftAt = new Date();
     await membership.save();
     await invalidateStore(reseller.resellerCode, membership.storeSlug);
   }

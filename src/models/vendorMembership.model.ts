@@ -16,6 +16,7 @@ const vendorMembershipSchema = new mongoose.Schema(
     status: { type: String, enum: ["pending", "approved", "left", "blocked"], default: "approved" },
     joinedVia: { type: String, enum: ["code", "directory", "admin"], default: "directory" },
     joinedAt: { type: Date, default: Date.now },
+    leftAt: { type: Date, default: null }, // when she last left (for the admin's rejoin wait)
 
     // The store this membership creates, e.g. "gadgets" → "Ama's Gadgets"
     storeSlug: { type: String, required: true, trim: true, lowercase: true },

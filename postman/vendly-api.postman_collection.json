@@ -2469,6 +2469,71 @@
               "raw": "{\n  \"isActive\": false\n}"
             }
           }
+        },
+        {
+          "name": "Marketplace rules",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "settings"
+              ]
+            },
+            "description": "The rules the admin controls, e.g. the wait before a reseller can rejoin a vendor she left."
+          }
+        },
+        {
+          "name": "Change marketplace rules",
+          "event": [],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "settings"
+              ]
+            },
+            "description": "Send only what changes. Then, as a reseller: leave a store and try to rejoin → 409 REJOIN_TOO_SOON with details.availableAt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejoinWait\": {\n    \"enabled\": true,\n    \"days\": 7\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },

@@ -67,6 +67,7 @@ Category (platform-wide) ── Product
 | joinedVia | `code` / `directory` / `admin` |
 | storeSlug | unique per reseller (`gadgets`); never the vendor's name |
 | storeTitle | "Ama's Gadgets" |
+| joinedAt, leftAt | when she (re)joined / last left; `leftAt` drives the admin's rejoin wait |
 
 Indexes: unique `{resellerId, vendorId}`, unique `{resellerId, storeSlug}`,
 `{resellerId, status}`, `{vendorId, status}`.
@@ -107,6 +108,11 @@ resellerId · variantId · vendorId · price. Unique `{resellerId, variantId}`. 
 Asking price = override, else basePrice + markup, else none (sells at base).
 Customer pays `max(asking, basePrice)`; reseller profit = `max(0, asking − basePrice)`.
 All of it lives in `utils/pricing.ts` and `modules/catalog/resellerPrices.ts`.
+
+### PlatformSettings (one document: the marketplace rules admins control)
+key `"platform"` (unique) · rejoinWait { enabled (default false), days (default 7, 1–90) } · updatedBy.
+Read through `modules/settings/settings.service.ts` (cached in Redis for a minute, cleared on save).
+A new admin-controlled rule goes here, in `settings.validation.ts` and in the admin Settings page.
 
 ## Coming in Stage 4
 Order (items with price snapshots, delivery, payment) · Commission · VendorSettlement · Payout
