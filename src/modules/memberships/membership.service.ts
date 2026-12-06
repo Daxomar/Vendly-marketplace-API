@@ -11,9 +11,15 @@ import { invalidateStore } from "../store/storeCache.js";
 const vendorSummaryFields = "businessName slug vendorCode description logoUrl categoryIds pickupLocation.city createdAt";
 
 // Active product counts for a list of vendors: { vendorId → count }
-async function productCounts(vendorIds: any[]) {
+// Active products per vendor; with a category, only the products in it (or its sub-categories)
+async function productCounts(vendorIds: any[], categoryId?: any) {
+  const match: any = { vendorId: { $in: vendorIds }, status: "active" };
+  if (categoryId) {
+    const children = await Category.find({ parentId: categoryId }).distinct("_id");
+    match.categoryId = { $in: [categoryId, ...children] };
+  }
   const rows = await Product.aggregate([
-    { $match: { vendorId: { $in: vendorIds }, status: "active" } },
+    { $match: match },
     { $group: { _id: "$vendorId", count: { $sum: 1 } } },
   ]);
   return new Map(rows.map((r) => [r._id.toString(), r.count]));
@@ -140,8 +146,9 @@ export async function listVendorsForReseller(
   const filter: Record<string, unknown> =
     query.tab === "joined" ? { _id: { $in: joinedIds }, status: { $in: ["approved", "suspended"] } } : { status: "approved" };
   if (query.search) filter.businessName = { $regex: escapeRegex(query.search), $options: "i" };
+  let category: any = null;
   if (query.category) {
-    const category = await Category.findOne({ slug: query.category });
+    category = await Category.findOne({ slug: query.category });
     filter.categoryIds = category ? category._id : { $in: [] }; // unknown category → no vendors
   }
 
@@ -158,6 +165,9 @@ export async function listVendorsForReseller(
   const total = vendors.length;
   const pageVendors = vendors.slice((query.page - 1) * query.limit, query.page * query.limit);
   const extras = await vendorExtras(pageVendors.map((v) => v._id));
+  // In a category tab: how many of each vendor's products are in it ("TechHub · 5 in Bags"),
+  // since one vendor can sell several kinds of things
+  const inCategory = category ? await productCounts(pageVendors.map((v) => v._id), category._id) : null;
 
   const items = pageVendors.map((v: any) => {
     const m = membershipByVendor.get(v._id.toString());
@@ -167,6 +177,9 @@ export async function listVendorsForReseller(
       ...vendorSummary(v, extra?.productCount || 0),
       shipsFrom: v.pickupLocation?.city || "",
       priceRange: extra?.priceRange || null,
+      inCategory: inCategory
+        ? { name: category.name, slug: category.slug, count: inCategory.get(v._id.toString()) || 0 }
+        : null,
       sampleProducts: extra?.sampleProducts || [],
       joined,
       canJoin: m?.status !== "blocked" && v.status === "approved",

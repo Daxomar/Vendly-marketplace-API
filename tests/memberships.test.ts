@@ -49,11 +49,11 @@ describe("joining a vendor", () => {
     expect(res.body.data[3].store.storeUrl).toContain("/s/R8TZ2H/");
     expect(res.body.data[3].store.storeStatus).toBe("open");
     expect(res.body.meta).toMatchObject({ page: 1, limit: 10, total: 5, counts: { all: 5, joined: 2 } });
-    // Tabs: biggest categories first
+    // Tabs: biggest categories first (StyleCo counts under Fashion and Beauty)
     expect(res.body.meta.counts.categories.map((c: any) => [c.slug, c.count])).toEqual([
+      ["beauty", 2],
       ["fashion", 2],
       ["phones-accessories", 2],
-      ["beauty", 1],
     ]);
   });
 
@@ -80,7 +80,12 @@ describe("joining a vendor", () => {
     expect(page.body.meta.total).toBe(5);
 
     const beauty = await kofi.get("/api/v1/reseller/vendors?category=beauty");
-    expect(beauty.body.data.map((v: any) => v.businessName)).toEqual(["GlowBeauty"]);
+    // StyleCo sells Fashion and Beauty, so it shows under both
+    expect(beauty.body.data.map((v: any) => v.businessName).sort()).toEqual(["GlowBeauty", "StyleCo"]);
+    // In a category tab each vendor says how many of its products are in it
+    const inBeauty = Object.fromEntries(beauty.body.data.map((v: any) => [v.businessName, v.inCategory.count]));
+    expect(inBeauty).toEqual({ GlowBeauty: 4, StyleCo: 1 });
+    expect((await kofi.get("/api/v1/reseller/vendors")).body.data[0].inCategory).toBeNull();
 
     const none = await kofi.get("/api/v1/reseller/vendors?category=no-such-category");
     expect(none.body.data).toEqual([]);
