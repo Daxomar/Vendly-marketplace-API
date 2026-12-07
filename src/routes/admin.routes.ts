@@ -30,6 +30,8 @@ import {
   setBasePriceSchema,
 } from "../modules/products/product.validation.js";
 import * as categoryController from "../modules/catalog/category.controller.js";
+import * as settingsController from "../modules/settings/settings.controller.js";
+import { updateSettingsSchema } from "../modules/settings/settings.validation.js";
 import { createCategorySchema, updateCategorySchema, categoryIdParamsSchema } from "../modules/catalog/category.validation.js";
 
 const router = Router();
@@ -84,5 +86,9 @@ router.patch(
 // Admins (new admins get a "set your password" email)
 router.get("/admins", adminController.listAdmins);
 router.post("/admins", validate({ body: createAdminSchema }), adminController.createAdmin);
+
+// Marketplace rules the admin controls (e.g. the wait before rejoining a vendor)
+router.get("/settings", settingsController.getSettings);
+router.patch("/settings", validate({ body: updateSettingsSchema }), settingsController.updateSettings);
 
 export default router;

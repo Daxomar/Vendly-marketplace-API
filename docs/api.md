@@ -178,6 +178,8 @@ It follows the vendor price automatically unless an admin set it by hand.
 | PATCH | `/categories/:categoryId` | Same fields + `isActive`. Switch off instead of deleting; the slug never changes |
 | GET | `/admins` | Admin accounts |
 | POST | `/admins` | `{ name, email }`: creates an admin, who gets a "set your password" email |
+| GET | `/settings` | Marketplace rules: `{ rejoinWait: { enabled, days }, updatedAt, updatedBy }` |
+| PATCH | `/settings` | Change any of them, one at a time is fine: `{ rejoinWait: { enabled?, days? (1–90) } }`. Cached for a minute, cleared on save |
 
 Leave `password` out when Vendly manages the vendor: admins act as the vendor through impersonation,
 and hand the account over later.
@@ -201,6 +203,7 @@ Never wipes anything and is safe to repeat. The new admin gets a "set your passw
 | `STORE_NOT_FOUND` / `STORE_UNAVAILABLE` | 404 / 403 | see Stores |
 | `VENDOR_NOT_FOUND` | 404 | join code wrong, or vendor not approved |
 | `MEMBERSHIP_BLOCKED` | 403 | Vendly blocked this reseller from this vendor |
+| `REJOIN_TOO_SOON` | 409 | the admin's rejoin wait is on and she left this vendor recently; `details.availableAt` says when she can join again |
 | `STORE_SLUG_TAKEN` | 409 | rename to a link already used by another of your stores |
 | `EMAIL_IN_USE` / `ALREADY_ADMIN` | 409 | creating an admin |
 | `PRODUCT_NOT_FOUND` / `VARIANT_NOT_FOUND` | 404 | not yours, archived, or wrong product |

@@ -8,3 +8,4 @@ export { Product } from "./product.model.js";
 export { Variant } from "./variant.model.js";
 export { ResellerPrice } from "./resellerPrice.model.js";
 export { ResellerMarkup } from "./resellerMarkup.model.js";
+export { PlatformSettings } from "./platformSettings.model.js";
