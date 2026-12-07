@@ -126,7 +126,7 @@ describe("the vendor directory (landing page)", () => {
       ["GlowBeauty", 4],
       ["KickStep", 4],
       ["SoundCity", 4],
-      ["StyleCo", 6],
+      ["StyleCo", 7],
       ["TechHub", 6],
     ]);
     expect(res.body.data[4].joinUrl).toBe("http://localhost:3000/join/TECHHUB");

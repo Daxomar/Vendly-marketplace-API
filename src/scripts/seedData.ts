@@ -272,6 +272,8 @@ const styleCoProducts: SeedProduct[] = [
       { options: { Size: "L" }, vendorPrice: 150, basePrice: 170, stock: 4 },
     ],
   },
+  // StyleCo sells more than one kind of thing (Fashion and Beauty): one store, one link
+  { title: "Shea Butter Body Cream", photo: "5bPAkTyPj7E", category: "beauty", description: "Rich, unscented shea cream for dry skin.", attributes: { skinType: "Dry" }, variants: [{ vendorPrice: 60, basePrice: 70, stock: 30 }] },
 ];
 
 // Three more vendors so the "Join a vendor" page has tabs and choice (Kofi and Ama join none of them)
@@ -328,7 +330,7 @@ export async function seedDatabase() {
     businessName: "StyleCo",
     description: "Ankara, kaftans and everyday fashion made in Ghana.",
     phone: "0203334444",
-    categoryIds: [categories["fashion"]._id.toString()],
+    categoryIds: [categories["fashion"]._id.toString(), categories["beauty"]._id.toString()],
     pickupLocation: { address: "Makola Market, Stall 45", area: "Makola", city: "Accra" },
     approve: true,
   });
