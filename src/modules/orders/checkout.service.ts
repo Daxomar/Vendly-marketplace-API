@@ -10,7 +10,7 @@
 // Customers never see vendor names, vendorPrice, basePrice or reseller profit (see customerView).
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { Order, Product, Variant, DeliveryLocation, VendorDelivery, Complaint } from "../../models/index.js";
+import { Order, Product, Variant, DeliveryLocation, VendorDelivery, Complaint, VendorMembership, ResellerProfile } from "../../models/index.js";
 import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 import { customerPrice, resellerProfit, availableStock } from "../../utils/pricing.js";
 import { resellerPriceLookup } from "../catalog/resellerPrices.js";
@@ -244,7 +244,14 @@ export async function customerOrder(code: string, token: string) {
   let order: any = await Order.findOne({ code: code.toUpperCase() });
   if (!order || order.accessToken !== token) throw notFound("ORDER_NOT_FOUND", "We couldn't find that order");
   if (order.status === "awaiting_payment") order = (await confirmPayment(order.providerRef).catch(() => order)) || order;
+  // A link back to the store it came from (to shop again), when it was a store order
+  const [membership, reseller] = await Promise.all([
+    order.membershipId ? VendorMembership.findById(order.membershipId).select("storeSlug").lean() : null,
+    order.resellerId ? ResellerProfile.findById(order.resellerId).select("resellerCode").lean() : null,
+  ]);
+  const storePath = membership && reseller ? `/s/${(reseller as any).resellerCode}/${(membership as any).storeSlug}` : null;
   return {
+    storePath,
     code: order.code, status: order.status, step: order.step, placedAt: order.createdAt, paidAt: order.paidAt,
     sentAt: order.sentAt, deliveredAt: order.deliveredAt, storeTitle: order.storeTitle,
     lines: order.lines.map((l: any) => ({ title: l.title, label: l.label, image: l.image, qty: l.qty, price: l.customerPrice })),
