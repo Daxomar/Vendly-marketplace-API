@@ -19,6 +19,8 @@ Update it when something ships or a decision changes.
   `asked` (vendor started the journey and asked to be paid) → `paid` (Vendly paid the vendor).
   Pending can also end as **refunded**, **failed** or **cancelled** (vendor couldn't fulfil).
 - **Processing** = sent out (by the vendor or Vendly's rider). **Delivered** = with the customer.
+- **Refunds keep the service fee** (David, 10 Dec 2026): a refunded or cancelled order gives back the
+  items and delivery, never the service fee (`refundAmount` = total − service fee). The checkout says so.
 - **Final** 24 hours after delivery (`holdHours`, an admin setting): no returns, no refunds after that.
 - Before payment an order is `awaiting_payment`; unpaid ones end as `expired`.
 
@@ -64,7 +66,21 @@ them: then first name, last initial, masked phone and the address. Admins acting
 
 **Also in Stage 4:** resellers buying for themselves at base price (Cart + My orders), complaints
 (admin only), pagination everywhere (`?page&limit`, `meta { page, limit, total, pages }`).
-**Later:** refunds through the provider (recorded by hand for now), SMS via Arkesel, CSV import,
+**Payout details are checked with Paystack** (built): resellers and vendors pick their network or
+bank, Paystack's `/bank/resolve` gives the registered name, and saving refuses a name that doesn't
+match (`PAYOUT_NAME_MISMATCH`). The saved name is Paystack's spelling, with `verifiedAt`.
+
+**Cloudinary files follow the product** (built): a photo or clip taken off a product is deleted from
+Cloudinary after the save; archiving deletes the clips and every photo but the first (order snapshots
+show it). **CSV import (next):** the vendor chooses "add to stock" or "replace stock". A row that
+replaces a product's photos deletes the old ones from Cloudinary once the new ones are saved; rows
+that match nothing create hidden products until they get a photo.
+
+**Monitoring (to decide):** no Sentry or Prometheus yet. Errors go to the console logger
+(`lib/logger.ts`). Sentry's free plan is the first step (errors with the request id); Prometheus only
+when there's more than one server to watch.
+
+**Later:** refunds through the provider (recorded by hand for now), SMS via Arkesel,
 analytics and revenue reports.
 
 ## Search and link previews (SEO)

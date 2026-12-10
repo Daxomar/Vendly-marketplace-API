@@ -1,0 +1,69 @@
+// Input rules for checkout, the order journey, complaints and delivery locations.
+// Money is integer pesewas everywhere.
+import { z } from "zod";
+import { COMPLAINT_REASONS } from "../../models/complaint.model.js";
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+const pesewas = z.number().int().min(0).max(100_000_000);
+const deviceId = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "Invalid device id");
+
+const items = z.array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(20) })).min(1).max(30);
+
+// ── Customer ──
+export const quoteSchema = z.object({ items, locationId: objectId.optional() });
+export const checkoutSchema = z.object({
+  items,
+  locationId: objectId,
+  expectedTotal: pesewas, // what the page showed: a different total → PRICE_CHANGED
+  deviceId: deviceId.optional(),
+  customer: z.object({
+    name: z.string().trim().min(2).max(80),
+    phone: z.string().trim().regex(/^0\d{9}$|^\+?233\d{9}$/, "A Ghana phone number, e.g. 024 123 4567"),
+    address: z.string().trim().min(5).max(200),
+    note: z.string().trim().max(200).optional(),
+  }),
+});
+export const orderCodeParamsSchema = z.object({ code: z.string().regex(/^VD-\d{4}-[A-Z0-9]{4}$/i, "Invalid order code") });
+export const orderTokenQuerySchema = z.object({ t: z.string().min(10).max(64) });
+export const myOrdersSchema = z.object({ deviceId });
+export const complaintSchema = z.object({
+  reason: z.enum(COMPLAINT_REASONS),
+  message: z.string().trim().min(5).max(1000),
+});
+export const customerComplaintSchema = complaintSchema.extend({ t: z.string().min(10).max(64) });
+
+// ── Staff ──
+export const orderIdParamsSchema = z.object({ id: objectId });
+export const listOrdersQuerySchema = z.object({
+  tab: z.enum(["pending", "processing", "delivered", "closed"]).default("pending"),
+  search: z.string().trim().max(40).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export const startSchema = z.object({ pickup: z.string().trim().min(3).max(200) });
+export const reasonSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+export const payVendorSchema = z.object({
+  orderIds: z.array(objectId).min(1).max(50),
+  method: z.enum(["momo", "bank", "cash"]),
+  reference: z.string().trim().min(3).max(100),
+  fee: pesewas.optional(),
+  note: z.string().trim().max(300).optional(),
+  confirmedByPhone: z.boolean().optional(),
+});
+export const holdSchema = z.object({ held: z.boolean() });
+export const complaintsQuerySchema = z.object({
+  status: z.enum(["open", "resolved", "rejected"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export const settleComplaintSchema = z.object({ status: z.enum(["resolved", "rejected"]), resolution: z.string().trim().min(3).max(1000) });
+
+const location = {
+  name: z.string().trim().min(2).max(60),
+  covers: z.string().trim().max(200).optional(),
+  note: z.string().trim().max(200).optional(),
+  price: pesewas,
+  isActive: z.boolean().optional(),
+};
+export const createLocationSchema = z.object(location);
+export const updateLocationSchema = z.object(location).partial();

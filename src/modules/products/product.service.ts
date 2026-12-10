@@ -7,6 +7,7 @@
 //   customer → only the final price (see store).
 //
 // Every vendor query is scoped by the logged-in vendor's id, never an id from the body.
+import { deleteFiles, removedFiles } from "../../lib/cloudinary.js";
 import { Product, Variant, Category } from "../../models/index.js";
 import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 import { uniqueSlug } from "../../utils/slug.js";
@@ -193,17 +194,31 @@ export async function updateProduct(vendorId: any, productId: string, input: any
     const variants = await Variant.find({ productId: product._id, isActive: true });
     for (const v of variants) checkOptions(input.variantOptions, Object.fromEntries(v.options || new Map()));
   }
+  // Photos and clips taken off the product are deleted from Cloudinary once the save worked
+  const gone = {
+    images: input.images ? removedFiles(product.images, input.images) : [],
+    videos: input.videos ? removedFiles(product.videos, input.videos) : [],
+  };
   // The slug (the link) stays the same when the title changes, so shared links keep working
   Object.assign(product, input);
   await product.save();
+  deleteFiles(gone.images);
+  deleteFiles(gone.videos, "video");
   return getVendorProduct(vendorId, productId);
 }
 
-// "Delete" archives: past orders will still point at it (Stage 4)
+// "Delete" archives: past orders still point at it. Its Status clips and every photo but the
+// first are deleted from Cloudinary; the first stays, because order snapshots show it.
 export async function archiveProduct(vendorId: any, productId: string) {
   const product = await findVendorProduct(vendorId, productId);
+  const [first, ...rest] = product.images || [];
+  const clips = product.videos || [];
   product.status = "archived";
+  product.images = (first ? [first] : []) as any;
+  product.videos = [] as any;
   await product.save();
+  deleteFiles(rest);
+  deleteFiles(clips, "video");
   return { id: product._id, status: product.status };
 }
 

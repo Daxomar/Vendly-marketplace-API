@@ -14,3 +14,4 @@ export const resellerHubUrl = (resellerCode: string) => `${env.FRONTEND_URL}/s/$
 
 // A vendor's join link for resellers: vendly.com/join/TECHHUB
 export const joinUrl = (vendorCode: string) => `${env.FRONTEND_URL}/join/${vendorCode}`;
+export const orderUrl = (code: string, token: string) => `${env.FRONTEND_URL}/order/${code}?t=${token}`;

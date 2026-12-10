@@ -6,6 +6,8 @@ import mongoose from "mongoose";
 const payoutDetailsSchema = new mongoose.Schema(
   {
     method: { type: String, enum: ["momo", "bank"], required: true },
+          bankCode: { type: String, trim: true }, // Paystack's code: MTN, VOD, ATL or a bank's
+          verifiedAt: { type: Date }, // when Paystack confirmed accountName (modules/payouts)
     network: { type: String, trim: true }, // MoMo network or bank name
     accountName: { type: String, trim: true, required: true },
     accountNumber: { type: String, trim: true, required: true },

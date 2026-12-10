@@ -17,6 +17,7 @@ import {
   ResellerMarkup,
   StoreConfig,
   VendorProfile,
+  DeliveryLocation,
 } from "../models/index.js";
 import * as vendorService from "../modules/vendors/vendor.service.js";
 import { slugify } from "../utils/slug.js";
@@ -401,6 +402,15 @@ export async function seedDatabase() {
     vendorId: styleCo._id,
     markup: cedisToPesewas(30),
   });
+
+  // Where Vendly delivers (Stage 4): customers pick one at checkout
+  await DeliveryLocation.insertMany([
+    { name: "Osu", covers: "Osu, Labone, Cantonments", price: cedisToPesewas(25) },
+    { name: "East Legon", covers: "East Legon, Shiashie, American House", price: cedisToPesewas(20) },
+    { name: "Madina", covers: "Madina, Adenta, Legon", price: cedisToPesewas(30) },
+    { name: "Accra Central", covers: "Makola, Kantamanto, Tudu", price: cedisToPesewas(25) },
+    { name: "Kumasi (bus parcel)", covers: "Sent on the VIP bus, picked up at Asafo station", price: cedisToPesewas(45) },
+  ]);
 
   const [productCount, variantCount] = await Promise.all([Product.countDocuments(), Variant.countDocuments()]);
 

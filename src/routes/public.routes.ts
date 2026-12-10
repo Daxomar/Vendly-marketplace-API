@@ -1,8 +1,10 @@
 // PUBLIC: no login needed. Vendor directory, categories and the stores
-// customers shop in. Checkout arrives here in Stage 4.
+// customers shop in, and checkout (Stage 4).
 import { Router } from "express";
-import { lenientLimiter } from "../middleware/rateLimiters.js";
+import { lenientLimiter, strictLimiter } from "../middleware/rateLimiters.js";
 import { validate } from "../middleware/validate.js";
+import * as orderController from "../modules/orders/order.controller.js";
+import * as orderV from "../modules/orders/order.validation.js";
 import { resolveStore } from "../middleware/resolveStore.js";
 import { storeMissLimiter } from "../middleware/storeMissLimiter.js";
 import * as categoryController from "../modules/catalog/category.controller.js";
@@ -39,5 +41,15 @@ router.get(
   resolveStore,
   storeController.getStoreProduct
 );
+
+// ── Checkout (Stage 4): delivery places, a fresh quote, then the order and its Paystack link ──
+router.get("/store/:resellerCode/:storeSlug/delivery", validate({ params: storeParamsSchema }), resolveStore, orderController.deliveryChoices);
+router.post("/store/:resellerCode/:storeSlug/quote", validate({ params: storeParamsSchema, body: orderV.quoteSchema }), resolveStore, orderController.quote);
+router.post("/store/:resellerCode/:storeSlug/checkout", strictLimiter, validate({ params: storeParamsSchema, body: orderV.checkoutSchema }), resolveStore, orderController.checkout);
+
+// The customer's order page (private link), orders from this phone, and complaints
+router.get("/orders/:code", validate({ params: orderV.orderCodeParamsSchema, query: orderV.orderTokenQuerySchema }), orderController.customerOrder);
+router.post("/orders/mine", validate({ body: orderV.myOrdersSchema }), orderController.myOrders);
+router.post("/orders/:code/complaints", strictLimiter, validate({ params: orderV.orderCodeParamsSchema, body: orderV.customerComplaintSchema }), orderController.customerComplaint);
 
 export default router;

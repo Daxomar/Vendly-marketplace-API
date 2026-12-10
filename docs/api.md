@@ -79,6 +79,27 @@ sign-up 30 per 10 min, password reset and verification emails 5 per 15 min, anyt
 minute. Generous because campus Wi-Fi and mobile networks put many people behind one IP.
 Over the limit: `429` from Better Auth.
 
+### Checkout and orders (Stage 4, no login)
+
+Money is pesewas. The customer never sees vendor names, vendor or base prices, or profit.
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| GET | `/api/v1/store/:code/:slug/delivery` | | Places this store delivers to: `{ id, name, covers, note, fee }` |
+| POST | `/api/v1/store/:code/:slug/quote` | `{ items: [{ variantId, qty }], locationId? }` | Lines with `price`, `available`, `enough`; `subtotal`, `delivery`, `serviceFee`, `total`, `deliveryChoices` |
+| POST | `/api/v1/store/:code/:slug/checkout` | `{ items, locationId, expectedTotal, deviceId?, customer: { name, phone, address, note? } }` | `201 { orderCode, orderUrl, paymentUrl, total }`: send the customer to `paymentUrl` (Paystack), which returns her to `orderUrl` |
+| GET | `/api/v1/orders/:code?t=` | `t` = the private token in `orderUrl` | Her order: status, step, lines, totals, `refundAmount`, complaints. Checks Paystack while unpaid |
+| POST | `/api/v1/orders/mine` | `{ deviceId }` | Orders placed from this phone, with their `orderUrl` |
+| POST | `/api/v1/orders/:code/complaints` | `{ t, reason, message }` | `201`. Reasons: `not_delivered`, `damaged`, `wrong_item`, `not_as_described`, `other` |
+| POST | `/api/v1/webhooks/paystack` | Paystack's raw body + `x-paystack-signature` | Signed calls only; the payment is still checked with Paystack |
+
+Errors: `PRICE_CHANGED` (409, `details.total` = the new total), `OUT_OF_STOCK` (409), `ITEM_UNAVAILABLE`,
+`DELIVERY_UNAVAILABLE`, `CART_EMPTY`, `PAYMENTS_NOT_CONFIGURED` (503, no `PAYSTACK_SECRET_KEY`),
+`ORDER_NOT_FOUND`, `COMPLAINT_OPEN`, `ORDER_FINAL`, `ORDER_NOT_COMPLAINABLE`.
+
+Unpaid orders hold their stock for `STOCK_RESERVATION_MINUTES` (35). Every minute the API checks
+older ones with Paystack, then expires them and releases the stock.
+
 ## Reseller (`/api/v1/reseller`, role `user`)
 
 | Method | Path | Body |
@@ -128,6 +149,15 @@ How a variant's price is worked out (`utils/pricing.ts`): asking price = overrid
 none; customer pays `max(asking, base)`; profit = customer price − base (never below 0). If the base price
 later rises above my price, the customer pays the base and I keep ₵0 until I raise my price.
 
+### Payout details and orders (reseller)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/reseller/payout-banks?method=momo\|bank` | | `[{ name, code }]` from Paystack (MTN, VOD, ATL or banks) |
+| POST | `/reseller/payout-check` | `{ bankCode, accountNumber }` | `{ accountName }`: the name Paystack has for it |
+| PATCH | `/reseller/profile` | `{ payoutDetails: { method, bankCode, network?, accountName, accountNumber } }` | Checked with Paystack again: a different name → `400 PAYOUT_NAME_MISMATCH` (`details.registeredName`). Saves Paystack's spelling and `verifiedAt` |
+| POST | `/reseller/orders/:id/complaints` | `{ reason, message }` | `201` |
+
 ## Vendor (`/api/v1/vendor`, role `vendor`, approved only)
 
 | Method | Path | Body |
@@ -157,6 +187,21 @@ Uploading a photo: POST the file plus `fields` as form data to `uploadUrl`; Clou
 Base price = vendor price + `VENDLY_MARGIN_PERCENT` (default 10%), rounded **up** to a whole cedi.
 It follows the vendor price automatically unless an admin set it by hand.
 
+### Orders and payout details (vendor)
+
+Payout details: the same `payout-banks`, `payout-check` and Paystack check on `PATCH /vendor/profile`.
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | `/vendor/orders?tab=pending\|processing\|delivered\|closed&search=&page=` | | Its orders. `customer` is `null` unless it delivers itself and Vendly has paid it (then first name, masked phone, address) |
+| GET | `/vendor/orders/:id` | | One order |
+| POST | `/vendor/orders/:id/start` | `{ pickup }` | new → asked: starts it and asks Vendly to be paid |
+| POST | `/vendor/orders/:id/cant-fulfil` | `{ reason }` | Cancels before Vendly pays. The customer is refunded minus the service fee |
+| POST | `/vendor/orders/:id/sent`, `/delivered` | | Only orders it delivers itself, after Vendly paid it |
+| GET | `/vendor/payments` | | `waiting`, `paidThisMonth`, `paidAllTime`, `history` |
+
+"Vendly paid you" is never the vendor's to mark: it happens when an admin pays (`pay-vendor`).
+
 ## Admin (`/api/v1/admin`, role `admin`)
 
 | Method | Path | Body / query |
@@ -183,6 +228,23 @@ It follows the vendor price automatically unless an admin set it by hand.
 
 Leave `password` out when Vendly manages the vendor: admins act as the vendor through impersonation,
 and hand the account over later.
+
+### Orders, complaints, delivery (admin, Stage 4)
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab |
+| GET | `/admin/orders/payment-requests` | | Orders waiting for the vendor to be paid, oldest first, with payout details |
+| POST | `/admin/orders/pay-vendor` | `{ orderIds, method, reference, fee?, note?, confirmedByPhone }` | Marks them vendor_paid. One vendor per batch |
+| GET | `/admin/orders/:id` | | One order, with the customer |
+| POST | `/admin/orders/:id/reject-request` | `{ reason }` | Sends a payment request back to new |
+| POST | `/admin/orders/:id/sent`, `/delivered` | | processing, then delivered (`finalAt` = + holdHours) |
+| POST | `/admin/orders/:id/refund` | `{ reason }` | Pending only. `refundAmount` = total − service fee; stock goes back |
+| POST | `/admin/orders/:id/hold` | `{ held }` | Holds the reseller's profit on a delivered order |
+| GET | `/admin/complaints?status=open\|resolved\|rejected` | | With the order; `meta.open` |
+| PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |
+| GET, POST | `/admin/delivery-locations` | `{ name, covers?, note?, price, isActive? }` | Places and prices |
+| PATCH | `/admin/delivery-locations/:id` | any of those | Past orders keep the price they paid |
 
 ### The first admin on a new server
 

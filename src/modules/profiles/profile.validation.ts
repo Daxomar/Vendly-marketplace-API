@@ -3,11 +3,20 @@
 import { z } from "zod";
 import { THEME_PRESETS } from "../../models/index.js";
 
+// Payout details are checked with Paystack before they're saved (modules/payouts):
+// bankCode is Paystack's code for the MoMo network (MTN, VOD, ATL) or the bank.
 const payoutDetails = z.object({
   method: z.enum(["momo", "bank"]),
-  network: z.string().trim().max(50).optional(),
+  bankCode: z.string().trim().min(2).max(20),
+  network: z.string().trim().max(50).optional(), // the network or bank's name, for showing
   accountName: z.string().trim().min(2).max(100),
-  accountNumber: z.string().trim().min(6).max(30),
+  accountNumber: z.string().trim().regex(/^\d{6,20}$/, "Digits only"),
+});
+
+export const payoutBanksQuerySchema = z.object({ method: z.enum(["momo", "bank"]) });
+export const payoutCheckSchema = z.object({
+  bankCode: z.string().trim().min(2).max(20),
+  accountNumber: z.string().trim().regex(/^\d{6,20}$/, "Digits only"),
 });
 
 export const updateResellerProfileSchema = z.object({

@@ -6,6 +6,8 @@ import { requireAuth } from "../middleware/requireAuth.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { generalLimiter } from "../middleware/rateLimiters.js";
 import { validate } from "../middleware/validate.js";
+import * as orderController from "../modules/orders/order.controller.js";
+import * as orderV from "../modules/orders/order.validation.js";
 import * as vendorController from "../modules/vendors/vendor.controller.js";
 import * as adminController from "../modules/admins/admin.controller.js";
 import {
@@ -90,5 +92,25 @@ router.post("/admins", validate({ body: createAdminSchema }), adminController.cr
 // Marketplace rules the admin controls (e.g. the wait before rejoining a vendor)
 router.get("/settings", settingsController.getSettings);
 router.patch("/settings", validate({ body: updateSettingsSchema }), settingsController.updateSettings);
+
+// ── Orders (Stage 4): every order, the vendor payment step, sent / delivered, refunds ──
+router.get("/orders", validate({ query: orderV.listOrdersQuerySchema }), orderController.adminOrders);
+router.get("/orders/payment-requests", orderController.paymentRequests);
+router.post("/orders/pay-vendor", validate({ body: orderV.payVendorSchema }), orderController.payVendor);
+router.get("/orders/:id", validate({ params: orderV.orderIdParamsSchema }), orderController.adminOrder);
+router.post("/orders/:id/reject-request", validate({ params: orderV.orderIdParamsSchema, body: orderV.reasonSchema }), orderController.rejectRequest);
+router.post("/orders/:id/sent", validate({ params: orderV.orderIdParamsSchema }), orderController.adminSent);
+router.post("/orders/:id/delivered", validate({ params: orderV.orderIdParamsSchema }), orderController.adminDelivered);
+router.post("/orders/:id/refund", validate({ params: orderV.orderIdParamsSchema, body: orderV.reasonSchema }), orderController.refund);
+router.post("/orders/:id/hold", validate({ params: orderV.orderIdParamsSchema, body: orderV.holdSchema }), orderController.hold);
+
+// Complaints (customers and resellers raise them; only admins settle them)
+router.get("/complaints", validate({ query: orderV.complaintsQuerySchema }), orderController.listComplaints);
+router.patch("/complaints/:id", validate({ params: orderV.orderIdParamsSchema, body: orderV.settleComplaintSchema }), orderController.settleComplaint);
+
+// Delivery places and prices
+router.get("/delivery-locations", orderController.listLocations);
+router.post("/delivery-locations", validate({ body: orderV.createLocationSchema }), orderController.createLocation);
+router.patch("/delivery-locations/:id", validate({ params: orderV.orderIdParamsSchema, body: orderV.updateLocationSchema }), orderController.updateLocation);
 
 export default router;
