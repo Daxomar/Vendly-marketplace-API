@@ -12,27 +12,60 @@ Update it when something ships or a decision changes.
 - **`setProductPrice`: markup alone clears per-option prices.** Today the app sends every option as
   `null` to switch back to "same on every option"; the API should guarantee it too.
 
-## Stage 4: orders and money
-- Cart on the customer's phone holds only `{ variantId, qty }`, never prices.
-- `POST /store/:code/:slug/quote` prices the cart fresh (same rules as the catalogue) and checks stock.
-- Checkout in one MongoDB transaction: price again (`PRICE_CHANGED` if different), reserve stock with a
-  conditional `$inc` on `reservedStock`, create the order with a **price snapshot** per item
-  (customerPrice, basePrice, vendorPrice, resellerProfit, vendlyMargin, Paystack fee), start Paystack.
-- Paystack webhook: check signature and that the amount equals `order.total`; safe when sent twice;
-  paid → stock and reservedStock down, profit to the reseller's pending balance.
-- Unpaid after 30 min (BullMQ job): ask Paystack first; still paying → extend; otherwise release stock.
-  Paid late: re-reserve if stock is there, else refund (Paystack keeps its 1.95% fee; whoever caused
-  the refund absorbs it: vendor from their next payout, or Vendly).
-- Who pays the 1.95% on normal orders: plan is Vendly, out of its margin. Decide before building.
-- Earnings: pending → available after `COMMISSION_HOLD_HOURS`; reversals on refunds; a ledger.
-- Payouts to MoMo (GHS 1 per transfer) and bank (GHS 8): `WITHDRAWAL_FEE_PESEWAS`.
-- **Order access without accounts:** signed device cookie (as in StreamSell) stamped on orders; a
-  private link per order sent by SMS; "Find my orders" by phone number + SMS code (never by phone
-  number alone: orders hold addresses). Codes in Redis, 3 sends per hour, 5 wrong tries locks.
-- **Complaints** (from StreamSell, extended): tied to an order, a reason, photos, routed to admin and
-  the vendor, the reseller told; status open → in review → resolved / refunded; SMS on resolution.
-- Decisions needed: delivery (who, fee, flat or by area), refunds and returns policy, hold period,
-  payout schedule, SMS provider, who handles complaints on day one.
+## Stage 4: orders and money (decided with David, Dec 2026; being built now)
+
+**Order statuses.** One order = one vendor (a cart with two vendors makes two orders).
+- **Pending** = paid, being arranged with the vendor. Steps inside it: `new` (customer paid) →
+  `asked` (vendor started the journey and asked to be paid) → `paid` (Vendly paid the vendor).
+  Pending can also end as **refunded**, **failed** or **cancelled** (vendor couldn't fulfil).
+- **Processing** = sent out (by the vendor or Vendly's rider). **Delivered** = with the customer.
+- **Final** 24 hours after delivery (`holdHours`, an admin setting): no returns, no refunds after that.
+- Before payment an order is `awaiting_payment`; unpaid ones end as `expired`.
+
+**Checkout.**
+- The cart on the phone holds only `{ variantId, qty }`. `POST /store/:code/:slug/quote` prices it.
+- Checkout runs in one MongoDB transaction: price again (`PRICE_CHANGED`), reserve stock with a
+  conditional `$inc` on `reservedStock` (lines sorted by variantId so two checkouts can't deadlock),
+  create the order with a **snapshot per line** (`productId`, `variantId`, customer price, base price,
+  vendor price, reseller profit, Vendly margin), then start the payment.
+- Totals: `subtotal + delivery + serviceFee`. Never recompute a past order from today's prices.
+
+**Service fee** (admin setting `serviceFee.mode`): `pass` (customer pays the provider's exact fee,
+grossed up so Vendly receives the full amount), `absorb`, `flat`, `threshold` (pass above a total).
+- Paystack: 1.95%. Moolre: 1%, min ₵0.50, max ₵10, + network 1%, max ₵20 (check whether Moolre adds
+  its own fee on its page; if so, add nothing). Never also turn on Paystack's own "pass fees".
+
+**Providers.** Paystack now, Moolre next, behind one interface (`initialize`, `verify`, `refund`).
+The admin picks the active one; each order stores the provider it started on and finishes there.
+Webhooks are never trusted alone: the API re-verifies with the provider, and the amount must equal
+`order.total`. Safe when the same event arrives twice. The customer's return page also verifies,
+so it works locally without a tunnel.
+
+**Unpaid orders.** A once-a-minute sweep finds orders unpaid after 35 minutes, re-verifies with the
+provider, and releases the reserved stock. Idempotent and safe with several API instances (a Redis
+lock is optional). No BullMQ.
+
+**Money: computed live, no ledger.**
+- Reseller profit is `pending` until `availableAt = deliveredAt + holdHours`, then `available`.
+- Vendor payment requests are per order; the admin confirms the vendor by phone first, then pays
+  (manual, or Moolre/Paystack transfer later; always admin-approved). Several orders from one
+  vendor can be paid in one batch. Each payment stores method, reference and fee.
+- Reseller payouts: one open request each, checked against the live balance; withdrawal fee 1.5%
+  (setting); margin guard 3% (a base price can't be closer than this to the vendor price).
+- David's Paystack account is Starter (₵30,000 lifetime, no transfers): stay on it for now. No split
+  payments, no subaccounts.
+
+**Delivery.** Admin-defined locations with prices. Vendors pick their locations. A vendor can ask for
+its own price in a location; once the admin approves, that vendor delivers there and gets the fee.
+Otherwise Vendly delivers (its rider) and keeps the fee.
+
+**Privacy.** Vendors never see the customer, except when they deliver themselves and Vendly has paid
+them: then first name, last initial, masked phone and the address. Admins acting as the vendor see all.
+
+**Also in Stage 4:** resellers buying for themselves at base price (Cart + My orders), complaints
+(admin only), pagination everywhere (`?page&limit`, `meta { page, limit, total, pages }`).
+**Later:** refunds through the provider (recorded by hand for now), SMS via Arkesel, CSV import,
+analytics and revenue reports.
 
 ## Search and link previews (SEO)
 
@@ -81,6 +114,8 @@ sitemap and canonical links point at localhost.
 - **Notifications** (the bell): new order, vendor suspended, payout sent; SMS for the important ones.
 - **Claimable store handles** (`/s/amasgadgets`) after a first sale; the random code keeps working.
 - **Account lockout** after many wrong passwords on one account (on top of the per-IP limits).
-- **Image compression** before upload and a resized-image helper.
+- **Image and video compression:** Cloudinary `f_auto,q_auto,w_…` on every image URL (one helper),
+  photos shrunk to ~1600px WebP on the phone before upload, videos converted to 720p `q_auto` by
+  Cloudinary right after upload (set in the upload signature).
 - **Giving campaigns** (the "philanthropist" idea): curated drives, verified adult students,
   essentials only at base price (no reseller profit), anonymous recipients, credit shown as impact.
