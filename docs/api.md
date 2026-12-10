@@ -10,6 +10,16 @@ All `/api/v1` responses look like:
 - success: `{ "success": true, "data": ..., "meta"?: {...} }`
 - error: `{ "success": false, "code": "SOME_CODE", "message": "...", "details"?: ... }`
 
+
+### Order statuses (two fields)
+Every order has **`paymentStatus`** (`awaiting` → `success` | `failed` | `expired`; `success` → `refunded`) and
+**`deliveryStatus`** (`waiting` → `sent` → `delivered`; `waiting` → `cancelled` when the vendor can't fulfil).
+Every money number (Home, Revenue, vendor Home, reseller Money) counts `paymentStatus: "success"` only.
+Responses also carry `status`, one word for screens (`utils/orderStatus.ts`): awaiting_payment, pending,
+processing, delivered, refunded, cancelled, failed, expired. List tabs use the same words.
+A reseller's commission on an order (`commission` in her orders list) is **pending**, **earned**
+(success + delivered + 24h passed + not held: only this can be withdrawn) or **cancelled** (refunded).
+
 ## Auth (Better Auth, at `/api/auth`)
 
 These responses come from Better Auth, so they don't use the `{ success, data }` shape.
@@ -88,7 +98,7 @@ Money is pesewas. The customer never sees vendor names, vendor or base prices, o
 | GET | `/api/v1/store/:code/:slug/delivery` | | Places this store delivers to: `{ id, name, covers, note, fee }` |
 | POST | `/api/v1/store/:code/:slug/quote` | `{ items: [{ variantId, qty }], locationId? }` | Lines with `price`, `available`, `enough`; `subtotal`, `delivery`, `serviceFee`, `total`, `deliveryChoices` |
 | POST | `/api/v1/store/:code/:slug/checkout` | `{ items, locationId, expectedTotal, deviceId?, customer: { name, phone, address, note? } }` | `201 { orderCode, orderUrl, paymentUrl, total }`: send the customer to `paymentUrl` (Paystack), which returns her to `orderUrl` |
-| GET | `/api/v1/orders/:code?t=` | `t` = the private token in `orderUrl` | Her order: status, step, lines, totals, `refundAmount`, complaints. Checks Paystack while unpaid |
+| GET | `/api/v1/orders/:code?t=` | `t` = the private token in `orderUrl` | Her order: status (one word), paymentStatus, deliveryStatus, step, lines, totals, `refundAmount`, complaints. Checks Paystack while unpaid |
 | POST | `/api/v1/orders/mine` | `{ deviceId }` | Orders placed from this phone, with their `orderUrl` |
 | POST | `/api/v1/orders/:code/complaints` | `{ t, reason, message }` | `201`. Reasons: `not_delivered`, `damaged`, `wrong_item`, `not_as_described`, `other` |
 | POST | `/api/v1/webhooks/paystack` | Paystack's raw body + `x-paystack-signature` | Signed calls only; the payment is still checked with Paystack |
@@ -252,7 +262,9 @@ and hand the account over later.
 | GET | `/admin/orders/:id` | | One order, with the customer |
 | POST | `/admin/orders/:id/reject-request` | `{ reason }` | Sends a payment request back to new |
 | POST | `/admin/orders/:id/sent`, `/delivered` | | processing, then delivered (`finalAt` = + holdHours) |
-| POST | `/admin/orders/:id/refund` | `{ reason }` | Pending only. `refundAmount` = total − service fee; stock goes back |
+| POST | `/admin/orders/:id/refund` | `{ reason }` | While the parcel is waiting, or delivered and before `finalAt` (24h). `paymentStatus` → refunded; `refundAmount` = total − service fee; stock goes back only if it never left; if the vendor was already paid, `vendorRefund.owed` = what it got. The reseller's commission becomes cancelled |
+| GET | `/admin/vendor-refunds` | | Refunded orders whose vendor still owes Vendly (`vendorRefund.owed`, not paid back) |
+| POST | `/admin/orders/:id/vendor-paid-back` | `{ reference }` | The vendor returned the money (and took its product back) |
 | POST | `/admin/orders/:id/hold` | `{ held }` | Holds the reseller's profit on a delivered order |
 | GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open` |
 | PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |

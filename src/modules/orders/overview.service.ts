@@ -1,10 +1,11 @@
 // HOME CHARTS (Stage 4): this month and last month, day by day, from real orders.
-//   admin:  what customers paid (paidAt), what Vendly kept (margin), how many orders
+//   admin:  what customers paid (paidAt), what Vendly kept (same rule as Revenue), how many orders
 //   vendor: what Vendly paid the vendor (vendorPayment.paidAt), how many orders
 import mongoose from "mongoose";
 import { Order, Payout } from "../../models/index.js";
 
-const PAID = ["pending", "processing", "delivered", "refunded", "cancelled"];
+// Money counts paid orders only: paymentStatus "success" (refunded ones drop out)
+const PAID: any = { paymentStatus: "success" };
 
 function months() {
   const now = new Date();
@@ -33,8 +34,12 @@ async function byDay(match: any, dateField: string, from: Date, to: Date, sums: 
 // GET /admin/overview
 export async function adminOverview() {
   const { lastStart, thisStart, nextStart } = months();
-  const sums = { collected: { $sum: "$total" }, kept: { $sum: "$vendlyMargin" }, orders: { $sum: 1 } };
-  const match = { status: { $in: PAID } };
+  // kept per order = margin + (service fee − provider fee) − transfer fee to the vendor
+  const sums = {
+    collected: { $sum: "$total" }, orders: { $sum: 1 },
+    kept: { $sum: { $subtract: [{ $add: ["$vendlyMargin", "$serviceFee"] }, { $add: ["$providerFee", { $ifNull: ["$vendorPayment.fee", 0] }] }] } },
+  };
+  const match = PAID;
   const [last, now, all] = await Promise.all([
     byDay(match, "paidAt", lastStart, thisStart, sums),
     byDay(match, "paidAt", thisStart, nextStart, sums),
@@ -52,11 +57,11 @@ export async function adminOverview() {
 export async function vendorOverview(vendorId: any) {
   const { lastStart, thisStart, nextStart } = months();
   const sums = { paid: { $sum: "$toVendor" }, orders: { $sum: 1 } };
-  const match = { vendorId: new mongoose.Types.ObjectId(String(vendorId)) };
+  const match = { vendorId: new mongoose.Types.ObjectId(String(vendorId)) }; // a refund after paying doesn't undo the transfer: owesVendly shows it
   const [last, now, waiting] = await Promise.all([
     byDay(match, "vendorPayment.paidAt", lastStart, thisStart, sums),
     byDay(match, "vendorPayment.paidAt", thisStart, nextStart, sums),
-    Order.countDocuments({ vendorId, status: "pending", step: "new" }),
+    Order.countDocuments({ vendorId, ...PAID, deliveryStatus: "waiting", step: "new" }),
   ]);
   const month = (start: Date, rows: any[]) => {
     const days = fill(start, rows, ["paid", "orders"]);
@@ -66,18 +71,17 @@ export async function vendorOverview(vendorId: any) {
 }
 
 // GET /admin/revenue?month=2026-12: where every cedi customers paid in that month went.
-// Live orders = paid and not refunded/cancelled. Refunds return everything but the service fee,
+// Counted: paymentStatus "success" only. Refunds return everything but the service fee,
 // so a refunded order still leaves its service fee (and Paystack's fee) behind.
 // kept = Vendly's margin + (service fees − Paystack fees) − transfer fees + withdrawal fees.
 export async function adminRevenue(month?: string) {
   const [y, m] = month ? month.split("-").map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
   const from = new Date(y, m - 1, 1), to = new Date(y, m, 1);
   const inMonth = { paidAt: { $gte: from, $lt: to } };
-  const LIVE = ["pending", "processing", "delivered"];
 
   const [live, gone, byVendor, payouts] = await Promise.all([
     Order.aggregate([
-      { $match: { ...inMonth, status: { $in: LIVE } } },
+      { $match: { ...inMonth, ...PAID } },
       { $group: {
         _id: null, orders: { $sum: 1 }, paid: { $sum: "$total" }, items: { $sum: "$subtotal" },
         delivery: { $sum: "$delivery.fee" }, service: { $sum: "$serviceFee" },
@@ -90,11 +94,11 @@ export async function adminRevenue(month?: string) {
       } },
     ]),
     Order.aggregate([
-      { $match: { ...inMonth, status: { $in: ["refunded", "cancelled"] } } },
+      { $match: { ...inMonth, paymentStatus: "refunded" } },
       { $group: { _id: null, orders: { $sum: 1 }, refunded: { $sum: { $subtract: ["$total", "$serviceFee"] } }, service: { $sum: "$serviceFee" }, providerFees: { $sum: "$providerFee" } } },
     ]),
     Order.aggregate([
-      { $match: { ...inMonth, status: { $in: LIVE } } },
+      { $match: { ...inMonth, ...PAID } },
       { $group: { _id: "$vendorId", sales: { $sum: "$subtotal" }, kept: { $sum: "$vendlyMargin" }, orders: { $sum: 1 } } },
       { $lookup: { from: "vendorprofiles", localField: "_id", foreignField: "_id", as: "v" } },
       { $project: { name: { $ifNull: [{ $first: "$v.businessName" }, "Removed vendor"] }, sales: 1, kept: 1, orders: 1 } },

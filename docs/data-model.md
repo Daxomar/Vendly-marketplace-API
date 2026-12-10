@@ -114,5 +114,16 @@ key `"platform"` (unique) · rejoinWait { enabled (default false), days (default
 Read through `modules/settings/settings.service.ts` (cached in Redis for a minute, cleared on save).
 A new admin-controlled rule goes here, in `settings.validation.ts` and in the admin Settings page.
 
-## Coming in Stage 4
-Order (items with price snapshots, delivery, payment) · Commission · VendorSettlement · Payout
+### Order (Stage 4)
+One reseller store (or a reseller buying for herself) + one vendor. `lines[]` keep price snapshots per unit
+(customerPrice, basePrice, vendorPrice, resellerProfit, vendlyMargin); the order keeps their sums
+(subtotal, toVendor, resellerProfit, vendlyMargin), delivery { name, fee, by }, serviceFee, total, providerFee.
+**Two statuses, one fact each:**
+- `paymentStatus`: awaiting → success | failed | expired; success → refunded (refundedAt, refundAmount = total − serviceFee)
+- `deliveryStatus`: waiting (step: new → asked → vendor_paid) → sent → delivered (deliveredAt, finalAt = +24h); waiting → cancelled
+Money counts `paymentStatus: "success"` only. Refunded after the vendor was paid: `vendorRefund { owed, paidBackAt, reference }`.
+No Commission collection: the commission is the order's `resellerProfit`, and its state (pending / earned / cancelled)
+is worked out from the two statuses, `finalAt` and `profitHeld`, so it can never disagree with the order.
+
+### Payout
+A reseller's withdrawal request: amount, fee, net, payoutTo snapshot, status requested → sent | rejected. One open request per reseller.

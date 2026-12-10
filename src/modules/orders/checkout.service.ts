@@ -8,6 +8,7 @@
 //   sweep     → every minute: orders unpaid after STOCK_RESERVATION_MINUTES are re-checked with the
 //               provider, then expired and their stock released.
 // Customers never see vendor names, vendorPrice, basePrice or reseller profit (see customerView).
+import { orderStatus } from "../../utils/orderStatus.js";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { Order, Product, Variant, DeliveryLocation, VendorDelivery, Complaint, VendorMembership, ResellerProfile, VendorProfile } from "../../models/index.js";
@@ -159,7 +160,7 @@ export async function checkout(store: Store, input: { items: CartItem[]; locatio
 
 // Releases the stock of an unpaid order. Only the first call does anything.
 async function expire(order: any, reason: string) {
-  const done = await Order.updateOne({ _id: order._id, status: "awaiting_payment" }, { status: "expired", closedAt: new Date(), closeReason: reason });
+  const done = await Order.updateOne({ _id: order._id, paymentStatus: "awaiting" }, { paymentStatus: "expired", closedAt: new Date(), closeReason: reason });
   if (done.modifiedCount !== 1) return;
   for (const l of order.lines) await Variant.updateOne({ _id: l.variantId }, { $inc: { reservedStock: -l.qty } });
 }
@@ -167,7 +168,7 @@ async function expire(order: any, reason: string) {
 // The provider says this reference is paid. Checks the amount, then moves the stock. Idempotent.
 export async function confirmPayment(providerRef: string) {
   const order: any = await Order.findOne({ providerRef });
-  if (!order || !["awaiting_payment", "expired"].includes(order.status)) return order;
+  if (!order || !["awaiting", "expired"].includes(order.paymentStatus)) return order;
   const result = await paymentProvider(order.provider).verify(providerRef);
   if (!result.paid) return order;
   if (result.amount !== order.total) {
@@ -175,10 +176,10 @@ export async function confirmPayment(providerRef: string) {
     await Order.updateOne({ _id: order._id }, { closeReason: `Amount mismatch: paid ${result.amount}, expected ${order.total}` });
     return order;
   }
-  const paid = { status: "pending", step: "new", paidAt: new Date(), providerFee: result.fee };
+  const paid = { paymentStatus: "success", deliveryStatus: "waiting", step: "new", paidAt: new Date(), providerFee: result.fee };
 
-  if (order.status === "awaiting_payment") {
-    const moved = await Order.updateOne({ _id: order._id, status: "awaiting_payment" }, paid);
+  if (order.paymentStatus === "awaiting") {
+    const moved = await Order.updateOne({ _id: order._id, paymentStatus: "awaiting" }, paid);
     if (moved.modifiedCount === 1) {
       for (const l of order.lines) await Variant.updateOne({ _id: l.variantId }, { $inc: { stock: -l.qty, reservedStock: -l.qty } });
     }
@@ -191,10 +192,10 @@ export async function confirmPayment(providerRef: string) {
       if (res.modifiedCount !== 1) break;
       taken.push(l);
     }
-    if (taken.length === order.lines.length) await Order.updateOne({ _id: order._id, status: "expired" }, { ...paid, closedAt: null, closeReason: "" });
+    if (taken.length === order.lines.length) await Order.updateOne({ _id: order._id, paymentStatus: "expired" }, { ...paid, closedAt: null, closeReason: "" });
     else {
       for (const l of taken) await Variant.updateOne({ _id: l.variantId }, { $inc: { stock: l.qty } });
-      await Order.updateOne({ _id: order._id, status: "expired" }, { status: "failed", paidAt: new Date(), closeReason: "Paid after the stock was released and it's gone: refund the customer" });
+      await Order.updateOne({ _id: order._id, paymentStatus: "expired" }, { paymentStatus: "failed", paidAt: new Date(), closeReason: "Paid after the stock was released and it's gone: refund the customer" });
     }
   }
   return Order.findById(order._id);
@@ -214,7 +215,7 @@ export async function handlePaystackWebhook(rawBody: Buffer, signature: string |
 
 // Every minute: unpaid orders past their time
 export async function sweepUnpaid() {
-  const due = await Order.find({ status: "awaiting_payment", expiresAt: { $lt: new Date() } }).limit(50);
+  const due = await Order.find({ paymentStatus: "awaiting", expiresAt: { $lt: new Date() } }).limit(50);
   for (const order of due) {
     try {
       const result = await paymentProvider(order.provider as any).verify(order.providerRef);
@@ -239,9 +240,9 @@ export async function personalStore(resellerId: any, vendorId: string): Promise<
 
 // POST /orders/mine { deviceId }: every order placed from this phone, newest first, with links
 export async function myOrders(deviceId: string) {
-  const orders = await Order.find({ deviceId, status: { $ne: "expired" } }).sort({ createdAt: -1 }).limit(50).lean();
+  const orders = await Order.find({ deviceId, paymentStatus: { $ne: "expired" } }).sort({ createdAt: -1 }).limit(50).lean();
   return orders.map((o: any) => ({
-    code: o.code, status: o.status, storeTitle: o.storeTitle, total: o.total, placedAt: o.createdAt,
+    code: o.code, status: orderStatus(o), storeTitle: o.storeTitle, total: o.total, placedAt: o.createdAt,
     title: o.lines[0]?.title, image: o.lines[0]?.image, items: o.lines.reduce((n: number, l: any) => n + l.qty, 0),
     orderUrl: orderUrl(o.code, o.accessToken),
   }));
@@ -251,7 +252,7 @@ export async function myOrders(deviceId: string) {
 export async function customerOrder(code: string, token: string) {
   let order: any = await Order.findOne({ code: code.toUpperCase() });
   if (!order || order.accessToken !== token) throw notFound("ORDER_NOT_FOUND", "We couldn't find that order");
-  if (order.status === "awaiting_payment") order = (await confirmPayment(order.providerRef).catch(() => order)) || order;
+  if (order.paymentStatus === "awaiting") order = (await confirmPayment(order.providerRef).catch(() => order)) || order;
   // A link back to the store it came from (to shop again), when it was a store order
   const [membership, reseller] = await Promise.all([
     order.membershipId ? VendorMembership.findById(order.membershipId).select("storeSlug").lean() : null,
@@ -260,7 +261,7 @@ export async function customerOrder(code: string, token: string) {
   const storePath = membership && reseller ? `/s/${(reseller as any).resellerCode}/${(membership as any).storeSlug}` : null;
   return {
     storePath,
-    code: order.code, status: order.status, step: order.step, placedAt: order.createdAt, paidAt: order.paidAt,
+    code: order.code, status: orderStatus(order), paymentStatus: order.paymentStatus, deliveryStatus: order.deliveryStatus, step: order.step, placedAt: order.createdAt, paidAt: order.paidAt,
     sentAt: order.sentAt, deliveredAt: order.deliveredAt, storeTitle: order.storeTitle,
     lines: order.lines.map((l: any) => ({ title: l.title, label: l.label, image: l.image, qty: l.qty, price: l.customerPrice })),
     subtotal: order.subtotal, delivery: { name: order.delivery.name, fee: order.delivery.fee }, serviceFee: order.serviceFee, total: order.total,

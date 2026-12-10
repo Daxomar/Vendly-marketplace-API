@@ -4384,7 +4384,76 @@
                 }
               }
             },
-            "description": "refundAmount = total − service fee. Send the money from the Paystack dashboard; this records it and puts the stock back."
+            "description": "Allowed while the parcel is waiting, or delivered less than 24 hours ago. paymentStatus becomes refunded; the reseller commission becomes cancelled; if the vendor was already paid, vendorRefund.owed shows what it owes back."
+          }
+        },
+        {
+          "name": "What vendors owe back (refunds after paying them)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/vendor-refunds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "vendor-refunds"
+              ]
+            },
+            "description": "Refunded orders whose vendor was already paid and has not paid Vendly back yet."
+          }
+        },
+        {
+          "name": "Vendor paid back a refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}/vendor-paid-back",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "vendor-paid-back"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"MP2612.8888\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The vendor returned what it got for a refunded order and took its product back."
           }
         },
         {

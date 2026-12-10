@@ -1,7 +1,10 @@
 // RESELLER MONEY (Stage 4): balances are worked out live from orders and payouts every time,
 // never stored, so they can't drift (ROADMAP: "Money: computed live, no ledger").
-//   on its way = profit on paid orders that aren't final yet (or are held for a complaint)
-//   earned     = profit on delivered orders past their final time and not held
+// A commission (the order's resellerProfit) is in one of three states, worked out from the order:
+//   Pending   = payment success, not yet earned (not delivered, inside the 24h, or held for a complaint)
+//   Earned    = payment success + delivered + finalAt passed + not held. Only this can be withdrawn.
+//   Cancelled = payment refunded (or failed): it never counts.
+// (The response keeps the key onTheWay for Pending, so older screens still read it.)
 //   available  = earned − paid out − asked for (an open request holds its amount)
 // Withdrawals: one open request at a time, at least minWithdrawal, a withdrawalFeePercent fee,
 // to payout details already checked with Paystack. The admin sends it by hand, then marks it sent.
@@ -9,25 +12,31 @@ import mongoose from "mongoose";
 import { Order, Payout, ResellerProfile, VendorMembership } from "../../models/index.js";
 import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 import { getSettings } from "../settings/settings.service.js";
+import { TAB_FILTER, orderStatus } from "../../utils/orderStatus.js";
 
 const oid = (id: any) => new mongoose.Types.ObjectId(String(id));
-const LIVE = ["pending", "processing", "delivered"];
+// Earned: the one rule, used by the totals and by each order's commission state
+const EARNED = (now: Date) => ({ $and: [{ $eq: ["$deliveryStatus", "delivered"] }, { $lte: ["$finalAt", now] }, { $ne: ["$profitHeld", true] }] });
+export function commissionState(o: any, now = new Date()) {
+  if (o.paymentStatus !== "success") return "cancelled";
+  return o.deliveryStatus === "delivered" && o.finalAt && o.finalAt <= now && !o.profitHeld ? "earned" : "pending";
+}
 
 // Profit per store, split into on-its-way and earned
 async function profitByStore(resellerId: any) {
   const now = new Date();
   return Order.aggregate([
-    { $match: { resellerId: oid(resellerId), personal: { $ne: true }, status: { $in: LIVE } } },
+    { $match: { resellerId: oid(resellerId), personal: { $ne: true }, paymentStatus: "success" } },
     {
       $group: {
         _id: "$membershipId",
         storeTitle: { $last: "$storeTitle" },
         orders: { $sum: 1 },
         earned: {
-          $sum: { $cond: [{ $and: [{ $eq: ["$status", "delivered"] }, { $lte: ["$finalAt", now] }, { $ne: ["$profitHeld", true] }] }, "$resellerProfit", 0] },
+          $sum: { $cond: [EARNED(now), "$resellerProfit", 0] },
         },
         onTheWay: {
-          $sum: { $cond: [{ $and: [{ $eq: ["$status", "delivered"] }, { $lte: ["$finalAt", now] }, { $ne: ["$profitHeld", true] }] }, 0, "$resellerProfit"] },
+          $sum: { $cond: [EARNED(now), 0, "$resellerProfit"] },
         },
       },
     },
@@ -151,10 +160,7 @@ export async function decidePayout(adminId: string, id: string, input: { status:
 // GET /reseller/orders?tab=&store=: her orders. She sees what was sold, her profit and the
 // customer's first name and area (to follow up), never the vendor's price.
 export async function resellerOrders(resellerId: any, query: { tab: string; store?: string; page: number; limit: number }) {
-  const byTab: Record<string, any> = {
-    pending: { status: "pending" }, processing: { status: "processing" }, delivered: { status: "delivered" },
-    closed: { status: { $in: ["refunded", "cancelled", "failed"] } },
-  };
+  const byTab = TAB_FILTER;
   const filter: any = { resellerId, ...byTab[query.tab] };
   if (query.store) filter.membershipId = query.store;
   const base = { resellerId, ...(query.store ? { membershipId: query.store } : {}) };
@@ -166,10 +172,10 @@ export async function resellerOrders(resellerId: any, query: { tab: string; stor
   const now = new Date();
   return {
     items: items.map((o: any) => ({
-      id: o._id, code: o.code, status: o.status, step: o.step, storeTitle: o.storeTitle, membershipId: o.membershipId, personal: o.personal,
+      id: o._id, code: o.code, status: orderStatus(o), step: o.step, storeTitle: o.storeTitle, membershipId: o.membershipId, personal: o.personal,
       lines: o.lines.map((l: any) => ({ title: l.title, label: l.label, image: l.image, qty: l.qty, price: l.customerPrice, profit: l.resellerProfit })),
       total: o.total, profit: o.resellerProfit, placedAt: o.paidAt || o.createdAt, deliveredAt: o.deliveredAt,
-      profitState: o.status === "delivered" && o.finalAt && o.finalAt <= now && !o.profitHeld ? "earned" : ["refunded", "cancelled", "failed"].includes(o.status) ? "lost" : o.profitHeld ? "held" : "on_its_way",
+      commission: commissionState(o, now), held: Boolean(o.profitHeld), // pending | earned | cancelled
       customer: { firstName: (o.customer?.name || "").split(" ")[0], area: o.delivery?.name },
     })),
     meta: { page: query.page, limit: query.limit, total, counts: Object.fromEntries(counts) },
