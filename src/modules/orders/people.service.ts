@@ -6,6 +6,7 @@
 //   yourSales = what a vendor got from one reseller's orders this month
 import mongoose from "mongoose";
 import { Order, Payout } from "../../models/index.js";
+import { orderStatus } from "../../utils/orderStatus.js";
 
 const PAID = { paymentStatus: "success" };
 const oid = (id: any) => new mongoose.Types.ObjectId(String(id));
@@ -68,7 +69,7 @@ export async function resellerDetail(resellerId: string) {
   const now = new Date();
   const thisStart = monthStart();
   const lastStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const [all, customers, unpaid, top, days] = await Promise.all([
+  const [all, customers, unpaid, top, days, recent, payouts] = await Promise.all([
     Order.aggregate([
       { $match: { ...PAID, resellerId: id, personal: { $ne: true } } },
       { $group: { _id: null, volume: { $sum: "$total" }, orders: { $sum: 1 }, last: { $max: "$paidAt" } } },
@@ -101,6 +102,10 @@ export async function resellerDetail(resellerId: string) {
         },
       },
     ]),
+    // Her last 5 orders that were paid at some point (any status after that) and her last 5 withdrawals
+    Order.find({ resellerId: id, paidAt: { $ne: null } }).sort({ paidAt: -1 }).limit(5)
+      .select("code lines.title lines.qty total paidAt paymentStatus deliveryStatus").lean(),
+    Payout.find({ resellerId: id }).sort({ createdAt: -1 }).limit(5).select("amount net status createdAt decidedAt").lean(),
   ]);
   const month = (isThis: boolean, start: Date) => {
     const count = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
@@ -120,6 +125,11 @@ export async function resellerDetail(resellerId: string) {
     risk: u.all ? Math.round((u.lost / u.all) * 1000) / 10 : 0, // percent, one decimal
     daysSince: a.last ? Math.floor((now.getTime() - new Date(a.last).getTime()) / 86400_000) : null,
     topSelling: top.map((t: any) => ({ name: t.name, photo: t.photo, sold: t.sold, total: t.total })),
+    recentOrders: recent.map((o: any) => ({
+      code: o.code, title: o.lines[0]?.title + (o.lines.length > 1 ? ` + ${o.lines.length - 1} more` : ""),
+      total: o.total, paidAt: o.paidAt, status: orderStatus(o),
+    })),
+    payouts: payouts.map((p: any) => ({ amount: p.amount, net: p.net, status: p.status, createdAt: p.createdAt, decidedAt: p.decidedAt })),
     thisMonth: month(true, thisStart),
     lastMonth: month(false, lastStart),
   };

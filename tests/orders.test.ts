@@ -309,6 +309,8 @@ describe("people pages", () => {
     const detail = (await admin.get(`/api/v1/admin/stats/resellers/${amaId}`)).body.data;
     expect(detail.customers).toBeGreaterThan(0);
     expect(detail.thisMonth.days.length).toBeGreaterThan(27);
+    expect(detail.recentOrders.length).toBeGreaterThan(0);
+    expect(Array.isArray(detail.payouts)).toBe(true);
     const v = (await admin.get("/api/v1/admin/stats/vendors")).body.data;
     expect(Object.values(v.byId).some((x: any) => x.orders > 0)).toBe(true);
     const mine = (await techHub.get("/api/v1/vendor/stats/resellers")).body.data;

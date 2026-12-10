@@ -277,7 +277,7 @@ and hand the account over later.
 | PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
 | GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit) |
 | GET | `/admin/stats/resellers` | | People pages, paid orders only: `{ totals: { volume, paid }, byId: { <resellerId>: { sales, orders, volume, profit } } }` (this month) |
-| GET | `/admin/stats/resellers/:resellerId` | | One reseller: `{ volume, orders, customers, repeat, risk (% unpaid checkouts), daysSince, topSelling[], thisMonth, lastMonth: { earned, sales, orders, days[] } }` |
+| GET | `/admin/stats/resellers/:resellerId` | | One reseller: `{ volume, orders, customers, repeat, risk (% unpaid checkouts), daysSince, topSelling[], recentOrders[{ code, title, total, paidAt, status }], payouts[{ amount, net, status, createdAt, decidedAt }], thisMonth, lastMonth: { earned, sales, orders, days[] } }` |
 | GET | `/admin/stats/vendors` | | `byId: { <vendorId>: { sales, orders, volume, owed, paidThisMonth, paidOrdersThisMonth, keptThisMonth } }` |
 | GET | `/admin/stats/vendors/:vendorId/best-sellers` | | Its 5 best products this month: `[{ name, photo, sold, total }]` |
 | GET | `/vendor/stats/resellers` | | Per reseller, this vendor's paid orders this month: `byId: { <resellerId>: { sales, orders, yourSales } }` |

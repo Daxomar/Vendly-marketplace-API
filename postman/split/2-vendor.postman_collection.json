@@ -1247,6 +1247,32 @@
           }
         },
         {
+          "name": "My resellers' sales this month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/stats/resellers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "stats",
+                "resellers"
+              ]
+            },
+            "description": "Per reseller (byId): paid orders and what TechHub got from them this month."
+          }
+        },
+        {
           "name": "Delivery places (saves locationId)",
           "event": [
             {
