@@ -187,6 +187,8 @@ Money is pesewas (₵350 = `35000`).
 | POST | `/products/:productId/variants` | `{ options?, label?, sku?, vendorPrice, stock? }` |
 | PATCH | `/products/:productId/variants/:variantId` | `{ options?, label?, vendorPrice?, stock?, isActive? }`. Stock can't go below what unpaid orders hold |
 | POST | `/uploads/signature` | Signed fields for a browser → Cloudinary upload: `{ uploadUrl, videoUploadUrl, fields: { api_key, timestamp, folder, signature } }`. `503 UPLOADS_NOT_CONFIGURED` without Cloudinary keys |
+| POST | `/products/import/check` | CSV import, nothing saved. Body `{ mode: "set"\|"add", rows: [{ row, name, option?, sku?, price (cedis text), stock, category?, images? }] }` (max 500). Each row comes back with `action`: `update` (same SKU), `new_option` (same product name), `new_product` (saved as draft until it has a photo) or `skip` + `problem`; plus `stockAfter` and a `flag` when stock would go below what unpaid checkouts hold |
+| POST | `/products/import` | Same body. Checks again, then saves the good rows: `{ created, updated, options, skipped, rows }`. `images` (URLs joined with `\|`) replaces a product's photos and deletes the old Cloudinary files |
 
 Uploading a photo: POST the file plus `fields` as form data to `uploadUrl`; Cloudinary replies with
 `secure_url` and `public_id`, which go into `images: [{ url: secure_url, publicId: public_id }]`.

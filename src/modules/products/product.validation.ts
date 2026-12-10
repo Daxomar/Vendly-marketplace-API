@@ -79,3 +79,19 @@ export const setProductStatusSchema = z.object({ status: z.enum(["draft", "activ
 
 // PATCH /admin/variants/:variantId/base-price: { basePrice } to set by hand, { basePrice: null } to go back to automatic
 export const setBasePriceSchema = z.object({ basePrice: pesewas.nullable() });
+
+// POST /vendor/products/import/check and /vendor/products/import: the CSV's rows, read by the browser
+const importRow = z.object({
+  row: z.number().int().min(1),
+  name: z.string().max(120).default(""),
+  option: z.string().max(80).optional(),
+  sku: z.string().max(40).optional(),
+  price: z.string().max(20).default(""), // cedis as typed in the file ("9,000"): the API checks it
+  stock: z.string().max(10).default(""),
+  category: z.string().max(80).optional(),
+  images: z.string().max(2000).optional(), // URLs joined with |
+});
+export const importSchema = z.object({
+  mode: z.enum(["set", "add"]),
+  rows: z.array(importRow).min(1).max(500),
+});

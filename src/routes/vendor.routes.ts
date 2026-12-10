@@ -25,6 +25,7 @@ import {
   productIdParamsSchema,
   variantParamsSchema,
   listProductsQuerySchema,
+  importSchema,
 } from "../modules/products/product.validation.js";
 
 const router = Router();
@@ -46,6 +47,9 @@ router.get("/resellers/:resellerId", validate({ params: vendorResellerParamsSche
 // My products (Stage 3). Vendors see their own price only, never Vendly's base price.
 router.get("/products", validate({ query: listProductsQuerySchema }), productController.listMyProducts);
 router.post("/products", validate({ body: createProductSchema }), productController.createProduct);
+// CSV import: check the rows (nothing saved), then import the good ones
+router.post("/products/import/check", validate({ body: importSchema }), productController.checkImport);
+router.post("/products/import", validate({ body: importSchema }), productController.runImport);
 router.get("/products/:productId", validate({ params: productIdParamsSchema }), productController.getMyProduct);
 router.patch("/products/:productId", validate({ params: productIdParamsSchema, body: updateProductSchema }), productController.updateProduct);
 router.delete("/products/:productId", validate({ params: productIdParamsSchema }), productController.archiveProduct);

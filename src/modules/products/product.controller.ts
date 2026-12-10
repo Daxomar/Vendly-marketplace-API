@@ -1,6 +1,7 @@
 // Products: thin handlers. Vendor routes pass req.vendor (from the session), never an id from the body.
 import { Request, Response } from "express";
 import { ok, created } from "../../utils/respond.js";
+import * as importService from "./import.service.js";
 import * as productService from "./product.service.js";
 
 // ── Vendor (/api/v1/vendor/products) ──
@@ -41,4 +42,12 @@ export async function setProductStatus(req: Request, res: Response) {
 }
 export async function setBasePrice(req: Request, res: Response) {
   ok(res, await productService.setBasePrice(req.validated.params.variantId, req.body.basePrice));
+}
+
+// CSV import: check (nothing saved), then run
+export async function checkImport(req: Request, res: Response) {
+  ok(res, await importService.checkImport(req.vendor, req.body));
+}
+export async function runImport(req: Request, res: Response) {
+  ok(res, await importService.runImport(req.vendor, req.body));
 }

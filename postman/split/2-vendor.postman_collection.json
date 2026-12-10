@@ -908,6 +908,85 @@
           }
         },
         {
+          "name": "CSV import: check rows (saves nothing)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/products/import/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "products",
+                "import",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"set\",\n  \"rows\": [\n    {\n      \"row\": 2,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Silver\",\n      \"sku\": \"TH-STAND-1\",\n      \"price\": \"150\",\n      \"stock\": \"20\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 3,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Black\",\n      \"sku\": \"TH-STAND-2\",\n      \"price\": \"150\",\n      \"stock\": \"10\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 4,\n      \"name\": \"Ring Light\",\n      \"sku\": \"TH-RING\",\n      \"price\": \"1,2OO\",\n      \"stock\": \"4\",\n      \"category\": \"Phones & Accessories\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The browser reads the CSV and sends its rows. Each row comes back with an action: update (same SKU), new_option (same product name), new_product (hidden until it has a photo) or skip with a problem. mode \"set\" = file stock is the new level; \"add\" = extra to add."
+          }
+        },
+        {
+          "name": "CSV import: import the good rows",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/products/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "products",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"set\",\n  \"rows\": [\n    {\n      \"row\": 2,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Silver\",\n      \"sku\": \"TH-STAND-1\",\n      \"price\": \"150\",\n      \"stock\": \"20\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 3,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Black\",\n      \"sku\": \"TH-STAND-2\",\n      \"price\": \"150\",\n      \"stock\": \"10\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 4,\n      \"name\": \"Ring Light\",\n      \"sku\": \"TH-RING\",\n      \"price\": \"1,2OO\",\n      \"stock\": \"4\",\n      \"category\": \"Phones & Accessories\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Checks again, then saves the good rows. Returns created, updated, options, skipped and every row. Running the same file again in \"set\" mode only updates. An images column (URLs joined with |) replaces the product photos and deletes the old Cloudinary files."
+          }
+        },
+        {
           "name": "Orders: pending tab (saves orderId)",
           "event": [
             {
