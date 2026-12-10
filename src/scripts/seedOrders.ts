@@ -56,7 +56,7 @@ async function main() {
       const delivered = deliveryStatus === "delivered" ? hoursAgo(Math.max(1, hours - 6)) : null;
       const vendorPaid = step === "vendor_paid";
       const toVendor = v.vendorPrice * qty;
-      await Order.create({
+      await (Order as any).create({
         code: `VD-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
         accessToken: crypto.randomBytes(16).toString("hex"),
         vendorId: m.vendorId, resellerId: m.resellerId, membershipId: m._id, storeTitle: m.storeTitle,
@@ -84,9 +84,9 @@ async function main() {
 
   // A complaint on one recent delivered order, and a withdrawal request per reseller
   const recent: any = await Order.findOne({ paymentStatus: "success", deliveryStatus: "delivered", finalAt: { $gt: new Date() } });
-  if (recent) await Complaint.create({ orderId: recent._id, code: recent.code, reason: "damaged", message: "The box was dented", status: "open" }).catch((e) => console.log("complaint skipped:", e.message));
+  if (recent) await (Complaint as any).create({ orderId: recent._id, code: recent.code, reason: "damaged", message: "The box was dented", status: "open" }).catch((e) => console.log("complaint skipped:", e.message));
   for (const r of (await ResellerProfile.find({}).lean()) as any[]) {
-    await Payout.create({
+    await (Payout as any).create({
       resellerId: r._id, amount: 2000, fee: 30, net: 1970, status: "requested",
       payoutTo: { method: "momo", network: "MTN", accountName: r.name || "Reseller", accountNumber: "0240000000" },
     }).catch((e) => console.log("payout skipped:", e.message));
