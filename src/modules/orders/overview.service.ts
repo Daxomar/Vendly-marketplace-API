@@ -35,12 +35,17 @@ export async function adminOverview() {
   const { lastStart, thisStart, nextStart } = months();
   const sums = { collected: { $sum: "$total" }, kept: { $sum: "$vendlyMargin" }, orders: { $sum: 1 } };
   const match = { status: { $in: PAID } };
-  const [last, now] = await Promise.all([byDay(match, "paidAt", lastStart, thisStart, sums), byDay(match, "paidAt", thisStart, nextStart, sums)]);
+  const [last, now, all] = await Promise.all([
+    byDay(match, "paidAt", lastStart, thisStart, sums),
+    byDay(match, "paidAt", thisStart, nextStart, sums),
+    // Everything ever collected: the Paystack Starter account stops at ₵30,000 in total
+    Order.aggregate([{ $match: match }, { $group: { _id: null, collected: { $sum: "$total" } } }]),
+  ]);
   const month = (start: Date, rows: any[]) => {
     const days = fill(start, rows, ["collected", "kept", "orders"]);
     return { collected: sum(days, "collected"), kept: sum(days, "kept"), orders: sum(days, "orders"), days };
   };
-  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last) };
+  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), collectedAllTime: all[0]?.collected || 0 };
 }
 
 // GET /vendor/overview
