@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "postman": "node postman/split.mjs",
-    "migrate:order-status": "tsx src/scripts/migrateOrderStatus.ts"
+    "migrate:order-status": "tsx src/scripts/migrateOrderStatus.ts",
+    "seed:orders": "tsx src/scripts/seedOrders.ts"
   },
   "repository": {
     "type": "git",
