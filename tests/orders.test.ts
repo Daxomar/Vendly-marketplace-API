@@ -152,6 +152,71 @@ describe("refunds", () => {
   });
 });
 
+describe("a refund after delivery (inside the 24 hours)", () => {
+  // Place, pay, pay TechHub, send, deliver: then the customer returns it at hour 23.
+  // Uses the Blue iPhone (stock 3) so the Black one's stock is left for the other tests.
+  let blueId: string;
+  beforeAll(async () => {
+    const product = (await customer.get("/api/v1/store/7KQ3MX/gadgets/products/iphone-15")).body.data;
+    blueId = product.variants.find((v: any) => v.label === "128GB / Blue").id;
+  });
+  async function deliveredOrder() {
+    const variantId = blueId;
+    const q = (await customer.post("/api/v1/store/7KQ3MX/gadgets/quote", { items: [{ variantId, qty: 1 }], locationId })).body.data;
+    const placed = (await customer.post("/api/v1/store/7KQ3MX/gadgets/checkout", {
+      items: [{ variantId, qty: 1 }], locationId, expectedTotal: q.total, customer: { name: "Efua Ansah", phone: "0201112223", address: "Osu, Oxford St" },
+    })).body.data;
+    await customer.get(`/api/v1/orders/${placed.orderCode}?t=${new URL(placed.orderUrl).searchParams.get("t")}`); // paid
+    const row = (await admin.get("/api/v1/admin/orders?tab=pending")).body.data.find((o: any) => o.code === placed.orderCode);
+    await admin.post("/api/v1/admin/orders/pay-vendor", { orderIds: [row._id], method: "momo", reference: "MP2612.7777", confirmedByPhone: true });
+    await admin.post(`/api/v1/admin/orders/${row._id}/sent`);
+    const delivered = (await admin.post(`/api/v1/admin/orders/${row._id}/delivered`)).body.data;
+    return { id: row._id, code: placed.orderCode, order: delivered };
+  }
+
+  it("payment and delivery are two fields: paid + delivered", async () => {
+    const { order: o } = await deliveredOrder();
+    expect(o.paymentStatus).toBe("success");
+    expect(o.deliveryStatus).toBe("delivered");
+    expect(o.status).toBe("delivered");
+  });
+
+  it("refunding it drops the commission and the revenue, and TechHub owes Vendly back", async () => {
+    const { id, code, order: o } = await deliveredOrder();
+    const moneyBefore = (await ama.get("/api/v1/reseller/money")).body.data;
+    const revenueBefore = (await admin.get("/api/v1/admin/revenue")).body.data;
+
+    const res = await admin.post(`/api/v1/admin/orders/${id}/refund`, { reason: "Returned at hour 23: wrong colour" });
+    expect(res.status).toBe(200);
+    expect(res.body.data.paymentStatus).toBe("refunded");
+    expect(res.body.data.deliveryStatus).toBe("delivered"); // the parcel facts don't change
+    expect(res.body.data.vendorRefund.owed).toBe(o.toVendor);
+
+    const moneyAfter = (await ama.get("/api/v1/reseller/money")).body.data;
+    expect(moneyAfter.onTheWay).toBe(moneyBefore.onTheWay - o.resellerProfit);
+    const mine = (await ama.get("/api/v1/reseller/orders?tab=closed")).body.data.find((x: any) => x.code === code);
+    expect(mine.commission).toBe("cancelled");
+
+    const revenueAfter = (await admin.get("/api/v1/admin/revenue")).body.data;
+    expect(revenueAfter.paid).toBe(revenueBefore.paid - o.total);
+    expect(revenueAfter.refunds.orders).toBe(revenueBefore.refunds.orders + 1);
+
+    // TechHub pays Vendly back and takes the phone back
+    expect((await admin.get("/api/v1/admin/vendor-refunds")).body.data.some((x: any) => x.code === code)).toBe(true);
+    const back = await admin.post(`/api/v1/admin/orders/${id}/vendor-paid-back`, { reference: "MP2612.8888" });
+    expect(back.body.data.vendorRefund.paidBackAt).toBeTruthy();
+    expect((await admin.get("/api/v1/admin/vendor-refunds")).body.data.some((x: any) => x.code === code)).toBe(false);
+  });
+
+  it("after the 24 hours the commission is earned and the order can't be refunded", async () => {
+    const { id, code } = await deliveredOrder();
+    await Order.updateOne({ code }, { finalAt: new Date(Date.now() - 1000) });
+    const mine = (await ama.get("/api/v1/reseller/orders?tab=delivered")).body.data.find((x: any) => x.code === code);
+    expect(mine.commission).toBe("earned");
+    expect((await admin.post(`/api/v1/admin/orders/${id}/refund`, { reason: "Too late" })).body.code).toBe("ORDER_STEP_NOT_ALLOWED");
+  });
+});
+
 describe("Ama's money and withdrawals", () => {
   it("profit is on its way until the order is final, then available", async () => {
     const before = (await ama.get("/api/v1/reseller/money")).body.data;

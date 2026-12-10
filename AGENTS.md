@@ -64,6 +64,9 @@ No try/catch in controllers: Express 5 sends thrown errors to `middleware/errorH
 - `basePrice >= vendorPrice` always. Vendly's margin = basePrice − vendorPrice.
 - **Scope every query by the caller:** vendor code uses `req.vendor._id`, reseller code uses `req.reseller._id`. Never trust an id from the body for ownership.
 - **Orders store price snapshots.** Never recompute past orders from current prices.
+- **An order has two statuses, one fact each:** `paymentStatus` (awaiting, success, failed, expired, refunded) and
+  `deliveryStatus` (waiting, sent, delivered, cancelled). Never put both facts in one field. Every money
+  aggregation counts `paymentStatus: "success"` only. The one-word `status` for screens comes from `utils/orderStatus.ts`.
 - Every route with input has `validate(...)`. Schemas list allowed fields only, so protected fields (balances, codes, status) can't be set by users.
 - Responses: `{ success: true, data, meta? }` / `{ success: false, code, message, details? }`. The frontend switches on `code`.
 - Error codes are `SCREAMING_SNAKE_CASE` and stable. Throw via `AppError` helpers (`badRequest`, `forbidden`, `notFound`, `conflict`).

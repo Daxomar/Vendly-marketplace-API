@@ -3,10 +3,15 @@
 // Every line keeps a PRICE SNAPSHOT from the moment of checkout. Never recompute a past order
 // from today's prices. All money in pesewas.
 //
-// Status (see ROADMAP.md → Stage 4):
-//   awaiting_payment → (paid) pending → processing (sent out) → delivered → final after holdHours
-//   unpaid → expired · pending can end as refunded, failed or cancelled (vendor couldn't fulfil)
-// Inside "pending", `step` says where it is: new → asked (vendor asked to be paid) → vendor_paid.
+// Two separate statuses (David's rule: money and parcel are different questions):
+//   paymentStatus:  awaiting → success | failed | expired;  success → refunded
+//   deliveryStatus: waiting → sent → delivered;  waiting → cancelled (vendor couldn't fulfil)
+// EVERY money number (revenue, Vendly's margin, reseller profit) counts paymentStatus "success"
+// only, whatever the delivery says. A refund is allowed until finalAt (delivered + holdHours):
+// the order turns "refunded", the reseller's profit on it is gone, and if the vendor was already
+// paid it owes Vendly that amount back (vendorRefund) and takes its product back.
+// While deliveryStatus is "waiting", `step` says where the vendor payment is: new → asked → vendor_paid.
+// One word for screens: orderStatus() in utils/orderStatus.ts.
 import mongoose from "mongoose";
 
 const lineSchema = new mongoose.Schema(
@@ -67,11 +72,8 @@ const orderSchema = new mongoose.Schema(
     providerRef: { type: String, required: true, unique: true }, // our reference sent to the provider
     providerFee: { type: Number, default: 0 }, // what the provider kept, once known
 
-    status: {
-      type: String,
-      enum: ["awaiting_payment", "pending", "processing", "delivered", "refunded", "failed", "cancelled", "expired"],
-      default: "awaiting_payment",
-    },
+    paymentStatus: { type: String, enum: ["awaiting", "success", "failed", "expired", "refunded"], default: "awaiting" },
+    deliveryStatus: { type: String, enum: ["waiting", "sent", "delivered", "cancelled"], default: "waiting" },
     step: { type: String, enum: ["new", "asked", "vendor_paid", null], default: null },
 
     paidAt: { type: Date, default: null },
@@ -93,15 +95,24 @@ const orderSchema = new mongoose.Schema(
     profitHeld: { type: Boolean, default: false }, // admin held it (complaint inside the window)
     closedAt: { type: Date, default: null },
     closeReason: { type: String, default: "" },
-    refundAmount: { type: Number, default: 0 }, // refunded / cancelled: total minus the service fee (never returned)
+    refundAmount: { type: Number, default: 0 }, // refunded: total minus the service fee (never returned)
+    refundedAt: { type: Date, default: null },
+    // Refunded after Vendly had paid the vendor: the vendor pays this back and takes its product back
+    vendorRefund: {
+      owed: { type: Number, default: 0 },
+      paidBackAt: { type: Date, default: null },
+      reference: { type: String, default: "" },
+    },
   },
   { timestamps: true }
 );
 
-orderSchema.index({ status: 1, createdAt: -1 });
-orderSchema.index({ vendorId: 1, status: 1, createdAt: -1 });
-orderSchema.index({ resellerId: 1, status: 1, finalAt: 1 });
-orderSchema.index({ status: 1, expiresAt: 1 }); // the unpaid sweep
+orderSchema.index({ paymentStatus: 1, deliveryStatus: 1, createdAt: -1 });
+orderSchema.index({ vendorId: 1, paymentStatus: 1, deliveryStatus: 1, createdAt: -1 });
+orderSchema.index({ resellerId: 1, paymentStatus: 1, finalAt: 1 });
+orderSchema.index({ paymentStatus: 1, paidAt: 1 }); // revenue by month
+orderSchema.index({ paymentStatus: 1, expiresAt: 1 }); // the unpaid sweep
+orderSchema.index({ "vendorRefund.owed": 1, "vendorRefund.paidBackAt": 1 });
 orderSchema.index({ step: 1 }); // vendor payment requests
 
 export const Order = mongoose.model("Order", orderSchema);

@@ -101,3 +101,6 @@ export const deliveryAccessSchema = z.object({ canManageDelivery: z.boolean() })
 
 // GET /admin/revenue?month=2026-12 (defaults to this month)
 export const revenueQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM").optional() });
+
+// POST /admin/orders/:id/vendor-paid-back: the vendor returned what it got for a refunded order
+export const paidBackSchema = z.object({ reference: z.string().trim().min(3).max(100) });

@@ -88,6 +88,12 @@ export async function adminDelivered(req: Request, res: Response) {
 export async function refund(req: Request, res: Response) {
   ok(res, await journey.refund(v(req).params.id, req.body.reason));
 }
+export async function vendorOwes(_req: Request, res: Response) {
+  ok(res, await journey.vendorOwes());
+}
+export async function vendorPaidBack(req: Request, res: Response) {
+  ok(res, await journey.vendorPaidBack(v(req).params.id, req.body.reference));
+}
 export async function hold(req: Request, res: Response) {
   ok(res, await journey.holdProfit(v(req).params.id, req.body.held));
 }

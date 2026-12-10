@@ -106,6 +106,9 @@ router.post("/orders/:id/reject-request", validate({ params: orderV.orderIdParam
 router.post("/orders/:id/sent", validate({ params: orderV.orderIdParamsSchema }), orderController.adminSent);
 router.post("/orders/:id/delivered", validate({ params: orderV.orderIdParamsSchema }), orderController.adminDelivered);
 router.post("/orders/:id/refund", validate({ params: orderV.orderIdParamsSchema, body: orderV.reasonSchema }), orderController.refund);
+// Refunded after the vendor was paid: what vendors owe back, and marking it paid back
+router.get("/vendor-refunds", orderController.vendorOwes);
+router.post("/orders/:id/vendor-paid-back", validate({ params: orderV.orderIdParamsSchema, body: orderV.paidBackSchema }), orderController.vendorPaidBack);
 router.post("/orders/:id/hold", validate({ params: orderV.orderIdParamsSchema, body: orderV.holdSchema }), orderController.hold);
 
 // Complaints (customers and resellers raise them; only admins settle them)

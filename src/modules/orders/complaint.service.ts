@@ -5,7 +5,7 @@ import { Complaint, Order } from "../../models/index.js";
 import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 
 async function raise(order: any, from: "customer" | "reseller", input: { reason: string; message: string }) {
-  if (!["pending", "processing", "delivered"].includes(order.status)) throw badRequest("ORDER_NOT_COMPLAINABLE", "Only paid orders that aren't closed can get a complaint");
+  if (order.paymentStatus !== "success") throw badRequest("ORDER_NOT_COMPLAINABLE", "Only paid orders that aren't closed can get a complaint");
   if (order.finalAt && order.finalAt < new Date()) throw badRequest("ORDER_FINAL", "This order is final: complaints close 24 hours after delivery");
   if (await Complaint.exists({ orderId: order._id, status: "open" })) throw conflict("COMPLAINT_OPEN", "There's already an open complaint on this order");
   return (Complaint as any).create({ orderId: order._id, code: order.code, from, reason: input.reason, message: input.message });
