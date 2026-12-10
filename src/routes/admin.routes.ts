@@ -93,6 +93,9 @@ router.post("/admins", validate({ body: createAdminSchema }), adminController.cr
 router.get("/settings", settingsController.getSettings);
 router.patch("/settings", validate({ body: updateSettingsSchema }), settingsController.updateSettings);
 
+// Home chart: this month and last month from real orders
+router.get("/overview", orderController.adminOverview);
+
 // ── Orders (Stage 4): every order, the vendor payment step, sent / delivered, refunds ──
 router.get("/orders", validate({ query: orderV.listOrdersQuerySchema }), orderController.adminOrders);
 router.get("/orders/payment-requests", orderController.paymentRequests);
@@ -107,6 +110,15 @@ router.post("/orders/:id/hold", validate({ params: orderV.orderIdParamsSchema, b
 // Complaints (customers and resellers raise them; only admins settle them)
 router.get("/complaints", validate({ query: orderV.complaintsQuerySchema }), orderController.listComplaints);
 router.patch("/complaints/:id", validate({ params: orderV.orderIdParamsSchema, body: orderV.settleComplaintSchema }), orderController.settleComplaint);
+
+// Vendors' own delivery prices, and who may manage their delivery
+router.get("/delivery-requests", orderController.priceRequests);
+router.patch("/delivery-requests/:id", validate({ params: orderV.orderIdParamsSchema, body: orderV.decidePriceSchema }), orderController.decidePriceRequest);
+router.patch("/vendors/:vendorId/delivery-access", validate({ params: orderV.vendorIdParamsSchema, body: orderV.deliveryAccessSchema }), orderController.setDeliveryAccess);
+
+// Reseller payouts: requests with live balances; mark sent (with the reference) or reject
+router.get("/payouts", validate({ query: orderV.payoutsQuerySchema }), orderController.listPayouts);
+router.patch("/payouts/:id", validate({ params: orderV.orderIdParamsSchema, body: orderV.decidePayoutSchema }), orderController.decidePayout);
 
 // Delivery places and prices
 router.get("/delivery-locations", orderController.listLocations);

@@ -157,6 +157,13 @@ later rises above my price, the customer pays the base and I keep ₵0 until I r
 | POST | `/reseller/payout-check` | `{ bankCode, accountNumber }` | `{ accountName }`: the name Paystack has for it |
 | PATCH | `/reseller/profile` | `{ payoutDetails: { method, bankCode, network?, accountName, accountNumber } }` | Checked with Paystack again: a different name → `400 PAYOUT_NAME_MISMATCH` (`details.registeredName`). Saves Paystack's spelling and `verifiedAt` |
 | POST | `/reseller/orders/:id/complaints` | `{ reason, message }` | `201` |
+| GET | `/reseller/money` | | Live, from orders: `available`, `onTheWay`, `paidOut`, `requested`, `earnedAllTime`, `stores[]` (earned / on its way per store), `openRequest`, `rules { feePercent, minWithdrawal, paused, holdHours }` |
+| POST | `/reseller/payouts` | `{ amount }` (pesewas) | `201` a withdrawal request: `fee`, `net`, `payoutTo`. `PAYOUT_TOO_SMALL`, `PAYOUT_TOO_LARGE` (`details.available`), `PAYOUT_ALREADY_REQUESTED`, `PAYOUT_DETAILS_MISSING` (no Paystack-checked details), `PAYOUTS_PAUSED` |
+| GET | `/reseller/payouts` | | Her withdrawals, newest first |
+| GET | `/reseller/orders?tab=&store=&page=` | | Her orders: lines with her price and profit, `profitState` (`on_its_way`, `held`, `earned`, `lost`), customer first name and area. Never vendor prices. `meta.counts` per tab |
+| GET | `/reseller/buy/:vendorId/delivery` | | **Buy for self**: places that vendor delivers to |
+| POST | `/reseller/buy/:vendorId/quote` | `{ items, locationId? }` | Like the store quote, at **base price** (no profit) |
+| POST | `/reseller/buy/:vendorId/checkout` | `{ items, locationId, expectedTotal, customer }` | `201 { orderCode, orderUrl, paymentUrl, total }`, a "Personal order" |
 
 ## Vendor (`/api/v1/vendor`, role `vendor`, approved only)
 
@@ -199,6 +206,10 @@ Payout details: the same `payout-banks`, `payout-check` and Paystack check on `P
 | POST | `/vendor/orders/:id/cant-fulfil` | `{ reason }` | Cancels before Vendly pays. The customer is refunded minus the service fee |
 | POST | `/vendor/orders/:id/sent`, `/delivered` | | Only orders it delivers itself, after Vendly paid it |
 | GET | `/vendor/payments` | | `waiting`, `paidThisMonth`, `paidAllTime`, `history` |
+
+| GET | `/vendor/overview` | | Home chart: `thisMonth`/`lastMonth` `{ paid, orders, days[] }`, `toStart` (orders waiting for it) |
+| GET | `/vendor/delivery` | | `canManage`, and each place: `isOn`, `vendlyPrice`, `ownPrice`, `ownPriceStatus`, `by` (who delivers), `price` |
+| PATCH | `/vendor/delivery/:locationId` | `{ isOn?, ownPrice? }` | Only when `canManage` (else `403 DELIVERY_LOCKED`). An own price waits for the admin; `ownPrice: null` withdraws it |
 
 "Vendly paid you" is never the vendor's to mark: it happens when an admin pays (`pay-vendor`).
 
@@ -245,6 +256,12 @@ and hand the account over later.
 | PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |
 | GET, POST | `/admin/delivery-locations` | `{ name, covers?, note?, price, isActive? }` | Places and prices |
 | PATCH | `/admin/delivery-locations/:id` | any of those | Past orders keep the price they paid |
+| GET | `/admin/delivery-requests` | | Vendors' own prices waiting |
+| PATCH | `/admin/delivery-requests/:id` | `{ approve }` | Approved: the vendor delivers there itself, at its price |
+| PATCH | `/admin/vendors/:vendorId/delivery-access` | `{ canManageDelivery }` | Lets a vendor switch places and ask for prices |
+| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting` |
+| PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
+| GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }` |
 
 ### The first admin on a new server
 

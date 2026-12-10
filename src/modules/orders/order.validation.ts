@@ -68,3 +68,33 @@ const location = {
 };
 export const createLocationSchema = z.object(location);
 export const updateLocationSchema = z.object(location).partial();
+
+// ── Reseller money and her orders ──
+export const payoutRequestSchema = z.object({ amount: z.number().int().min(100).max(100_000_000) });
+export const resellerOrdersQuerySchema = z.object({
+  tab: z.enum(["pending", "processing", "delivered", "closed"]).default("pending"),
+  store: objectId.optional(), // a membershipId: one store's orders
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export const vendorIdParamsSchema = z.object({ vendorId: objectId });
+// Buy for self: no deviceId; the customer is herself (name/phone/address still asked, for the rider)
+export const personalCheckoutSchema = checkoutSchema.omit({ deviceId: true });
+
+// ── Admin payouts ──
+export const payoutsQuerySchema = z.object({
+  status: z.enum(["requested", "sent", "rejected"]).optional(),
+  search: z.string().trim().max(40).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export const decidePayoutSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("sent"), reference: z.string().trim().min(3).max(100) }),
+  z.object({ status: z.literal("rejected"), reason: z.string().trim().min(3).max(300) }),
+]);
+
+// ── Vendor delivery ──
+export const locationIdParamsSchema = z.object({ locationId: objectId });
+export const vendorDeliverySchema = z.object({ isOn: z.boolean().optional(), ownPrice: pesewas.nullable().optional() }).refine((b) => b.isOn !== undefined || b.ownPrice !== undefined, "Send isOn or ownPrice");
+export const decidePriceSchema = z.object({ approve: z.boolean() });
+export const deliveryAccessSchema = z.object({ canManageDelivery: z.boolean() });

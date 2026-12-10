@@ -89,6 +89,17 @@ router.get(
   catalogueController.getShareKit
 );
 
+// ── Money (Stage 4): live balances, withdrawals, her orders ──
+router.get("/money", orderController.resellerMoney);
+router.get("/payouts", orderController.resellerPayouts);
+router.post("/payouts", validate({ body: orderV.payoutRequestSchema }), orderController.requestPayout);
+router.get("/orders", validate({ query: orderV.resellerOrdersQuerySchema }), orderController.resellerOrders);
+
+// Buy for self: from any approved vendor at base price (the products come from /vendors/:slug/products)
+router.get("/buy/:vendorId/delivery", validate({ params: orderV.vendorIdParamsSchema }), orderController.personalChoices);
+router.post("/buy/:vendorId/quote", validate({ params: orderV.vendorIdParamsSchema, body: orderV.quoteSchema }), orderController.personalQuote);
+router.post("/buy/:vendorId/checkout", validate({ params: orderV.vendorIdParamsSchema, body: orderV.personalCheckoutSchema }), orderController.personalCheckout);
+
 // Complaints on one of her orders (Stage 4)
 router.post("/orders/:id/complaints", validate({ params: orderV.orderIdParamsSchema, body: orderV.complaintSchema }), orderController.resellerComplaint);
 

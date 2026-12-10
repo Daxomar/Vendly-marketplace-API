@@ -10,7 +10,7 @@
 // Customers never see vendor names, vendorPrice, basePrice or reseller profit (see customerView).
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { Order, Product, Variant, DeliveryLocation, VendorDelivery, Complaint, VendorMembership, ResellerProfile } from "../../models/index.js";
+import { Order, Product, Variant, DeliveryLocation, VendorDelivery, Complaint, VendorMembership, ResellerProfile, VendorProfile } from "../../models/index.js";
 import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 import { customerPrice, resellerProfit, availableStock } from "../../utils/pricing.js";
 import { resellerPriceLookup } from "../catalog/resellerPrices.js";
@@ -75,8 +75,8 @@ async function totals(subtotal: number, delivery?: { fee: number }) {
 }
 
 // POST /store/:code/:slug/quote: what the cart costs right now (for the cart and checkout pages)
-export async function quote(store: Store, input: { items: CartItem[]; locationId?: string }) {
-  const { lines, subtotal } = await priceCart(store, input.items);
+export async function quote(store: Store, input: { items: CartItem[]; locationId?: string }, personal = false) {
+  const { lines, subtotal } = await priceCart(store, input.items, personal);
   const choices = await deliveryChoices(store.vendorId);
   const delivery = choices.find((c) => c.id === input.locationId);
   const t = await totals(subtotal, delivery);
@@ -227,6 +227,14 @@ export async function sweepUnpaid() {
     }
   }
   return due.length;
+}
+
+// Buy for self: a reseller buying from an approved vendor for herself, at base price (no
+// profit). Same checkout and journey as any order; it shows as "Personal order".
+export async function personalStore(resellerId: any, vendorId: string): Promise<Store> {
+  const vendor = await VendorProfile.findOne({ _id: vendorId, status: "approved" }).select("_id").lean();
+  if (!vendor) throw notFound("VENDOR_NOT_FOUND", "That vendor isn't selling right now");
+  return { resellerId: String(resellerId), vendorId: String(vendor._id), membershipId: "", storeTitle: "Personal order" };
 }
 
 // POST /orders/mine { deviceId }: every order placed from this phone, newest first, with links

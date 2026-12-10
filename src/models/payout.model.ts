@@ -20,5 +20,7 @@ const payoutSchema = new mongoose.Schema(
 
 payoutSchema.index({ resellerId: 1, status: 1 });
 payoutSchema.index({ status: 1, createdAt: -1 });
+// One open request per reseller, enforced by the database (two taps at once can't both get in)
+payoutSchema.index({ resellerId: 1 }, { unique: true, partialFilterExpression: { status: "requested" } });
 
 export const Payout = mongoose.model("Payout", payoutSchema);

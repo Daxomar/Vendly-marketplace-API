@@ -4,6 +4,7 @@
 //   TechHub → sent → delivered; plus "My orders" by device, complaints, refunds and stock.
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { startTestApp, stopTestApp, newClient, signIn, signInAdmin, type Client } from "./helpers.js";
+import { Order } from "../src/models/index.js";
 
 const charged = new Map<string, number>();
 vi.mock("../src/lib/payments/paystack.js", () => ({
@@ -23,6 +24,7 @@ const DEVICE = "test-device-0123456789abcdef";
 const customer = newClient();
 let admin: Client;
 let techHub: Client;
+let ama: Client;
 let variantId: string;
 let locationId: string;
 let order: { orderCode: string; orderUrl: string; total: number };
@@ -32,6 +34,7 @@ beforeAll(async () => {
   await startTestApp();
   admin = await signInAdmin();
   techHub = await signIn("techhub@vendly.local");
+  ama = await signIn("ama@vendly.local");
   const product = (await customer.get("/api/v1/store/7KQ3MX/gadgets/products/iphone-15")).body.data;
   variantId = product.variants.find((v: any) => v.label === "128GB / Black").id;
   const places = (await customer.get("/api/v1/store/7KQ3MX/gadgets/delivery")).body.data;
@@ -146,5 +149,78 @@ describe("refunds", () => {
     expect(res.body.data.refundAmount).toBe(q.total - q.serviceFee);
     const after = (await customer.get("/api/v1/store/7KQ3MX/gadgets/products/iphone-15")).body.data.variants.find((v: any) => v.id === variantId).available;
     expect(after).toBe(before);
+  });
+});
+
+describe("Ama's money and withdrawals", () => {
+  it("profit is on its way until the order is final, then available", async () => {
+    const before = (await ama.get("/api/v1/reseller/money")).body.data;
+    expect(before.onTheWay).toBeGreaterThan(0);
+    // Jump past the 24 hours: the delivered order from "the journey" becomes final
+    await Order.updateOne({ code: order.orderCode }, { finalAt: new Date(Date.now() - 1000) });
+    const after = (await ama.get("/api/v1/reseller/money")).body.data;
+    expect(after.available).toBeGreaterThan(0);
+    expect(after.stores[0].earned).toBe(after.available);
+  });
+
+  it("needs payout details checked with Paystack first", async () => {
+    const res = await ama.post("/api/v1/reseller/payouts", { amount: 2000 });
+    expect(["PAYOUT_DETAILS_MISSING", "PAYOUT_TOO_SMALL"]).toContain(res.body.code);
+  });
+
+  it("asks for a payout, only one at a time, and the admin sends it", async () => {
+    await ama.patch("/api/v1/reseller/profile", { payoutDetails: { method: "momo", bankCode: "MTN", network: "MTN", accountName: "Ama Mensah", accountNumber: "0245556666" } });
+    const money = (await ama.get("/api/v1/reseller/money")).body.data;
+    const asked = await ama.post("/api/v1/reseller/payouts", { amount: money.available });
+    expect(asked.status).toBe(201);
+    expect(asked.body.data.net).toBe(money.available - asked.body.data.fee);
+    expect((await ama.post("/api/v1/reseller/payouts", { amount: 100 })).body.code).toBe("PAYOUT_ALREADY_REQUESTED");
+    expect((await ama.get("/api/v1/reseller/money")).body.data.available).toBe(0);
+
+    const list = await admin.get("/api/v1/admin/payouts?status=requested&search=ama");
+    const p = list.body.data.find((x: any) => x.id === asked.body.data.id);
+    expect(p.liveAvailable).toBe(money.available);
+    const sent = await admin.patch(`/api/v1/admin/payouts/${p.id}`, { status: "sent", reference: "MP2612.9999" });
+    expect(sent.body.data.status).toBe("sent");
+    expect((await ama.get("/api/v1/reseller/money")).body.data.paidOut).toBe(money.available);
+  });
+
+  it("her orders list shows her profit, never the vendor price", async () => {
+    const res = await ama.get("/api/v1/reseller/orders?tab=delivered");
+    expect(res.body.data.some((o: any) => o.code === order.orderCode)).toBe(true);
+    expect(JSON.stringify(res.body)).not.toContain("vendorPrice");
+  });
+});
+
+describe("Buy for self", () => {
+  it("quotes at base price with no profit", async () => {
+    const vendorId = (await ama.get("/api/v1/reseller/vendors/techhub")).body.data.id;
+    const res = await ama.post(`/api/v1/reseller/buy/${vendorId}/quote`, { items: [{ variantId, qty: 1 }], locationId });
+    expect(res.status).toBe(200);
+    expect(res.body.data.subtotal).toBe(950000); // the seeded base price (₵9,500), no profit
+  });
+});
+
+describe("vendor delivery", () => {
+  it("is locked until an admin allows it, then own prices wait for approval", async () => {
+    const mine = (await techHub.get("/api/v1/vendor/delivery")).body.data;
+    expect(mine.canManage).toBe(false);
+    expect((await techHub.patch(`/api/v1/vendor/delivery/${locationId}`, { isOn: false })).body.code).toBe("DELIVERY_LOCKED");
+    const vendorId = (await admin.get("/api/v1/admin/vendors?search=TECHHUB")).body.data[0].id;
+    await admin.patch(`/api/v1/admin/vendors/${vendorId}/delivery-access`, { canManageDelivery: true });
+    const asked = await techHub.patch(`/api/v1/vendor/delivery/${locationId}`, { ownPrice: 3000 });
+    expect(asked.body.data.places.find((p: any) => p.id === locationId).ownPriceStatus).toBe("pending");
+    const req = (await admin.get("/api/v1/admin/delivery-requests")).body.data[0];
+    await admin.patch(`/api/v1/admin/delivery-requests/${req.id}`, { approve: true });
+    const place = (await techHub.get("/api/v1/vendor/delivery")).body.data.places.find((p: any) => p.id === locationId);
+    expect(place.by).toBe("vendor");
+    expect(place.price).toBe(3000);
+  });
+});
+
+describe("home charts", () => {
+  it("admin and vendor overviews count this month's orders", async () => {
+    expect((await admin.get("/api/v1/admin/overview")).body.data.thisMonth.orders).toBeGreaterThan(0);
+    expect((await techHub.get("/api/v1/vendor/overview")).body.data.thisMonth.paid).toBeGreaterThan(0);
   });
 });

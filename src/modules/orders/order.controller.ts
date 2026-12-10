@@ -6,6 +6,8 @@ import * as checkoutService from "./checkout.service.js";
 import * as journey from "./journey.service.js";
 import * as complaints from "./complaint.service.js";
 import * as delivery from "./delivery.service.js";
+import * as money from "../payouts/money.service.js";
+import * as overview from "./overview.service.js";
 import { ok, created } from "../../utils/respond.js";
 
 const v = (req: Request) => req.validated as any;
@@ -109,4 +111,64 @@ export async function updateLocation(req: Request, res: Response) {
 // ── Paystack webhook (raw body; mounted in app.ts before express.json) ──
 export async function paystackWebhook(req: Request, res: Response) {
   ok(res, await checkoutService.handlePaystackWebhook(req.body as Buffer, req.headers["x-paystack-signature"] as string | undefined));
+}
+
+// ── Reseller money, orders and Buy for self (Stage 4) ──
+
+export async function resellerMoney(req: Request, res: Response) {
+  ok(res, await money.resellerMoney(req.reseller._id));
+}
+export async function resellerPayouts(req: Request, res: Response) {
+  ok(res, await money.resellerPayouts(req.reseller._id));
+}
+export async function requestPayout(req: Request, res: Response) {
+  created(res, await money.requestPayout(req.reseller._id, req.body.amount));
+}
+export async function resellerOrders(req: Request, res: Response) {
+  const { items, meta } = await money.resellerOrders(req.reseller._id, v(req).query);
+  ok(res, items, meta);
+}
+export async function personalChoices(req: Request, res: Response) {
+  const store = await checkoutService.personalStore(req.reseller._id, v(req).params.vendorId);
+  ok(res, (await checkoutService.deliveryChoices(store.vendorId)).map(({ by, ...c }) => c));
+}
+export async function personalQuote(req: Request, res: Response) {
+  ok(res, await checkoutService.quote(await checkoutService.personalStore(req.reseller._id, v(req).params.vendorId), req.body, true));
+}
+export async function personalCheckout(req: Request, res: Response) {
+  created(res, await checkoutService.checkout(await checkoutService.personalStore(req.reseller._id, v(req).params.vendorId), req.body, true));
+}
+
+// ── Admin payouts ──
+export async function listPayouts(req: Request, res: Response) {
+  const { items, meta } = await money.listPayouts(v(req).query);
+  ok(res, items, meta);
+}
+export async function decidePayout(req: Request, res: Response) {
+  ok(res, await money.decidePayout(req.user.id, v(req).params.id, req.body));
+}
+
+// ── Vendor delivery ──
+export async function vendorDelivery(req: Request, res: Response) {
+  ok(res, await delivery.vendorDelivery(req.vendor._id));
+}
+export async function updateVendorDelivery(req: Request, res: Response) {
+  ok(res, await delivery.updateVendorDelivery(req.vendor._id, v(req).params.locationId, req.body));
+}
+export async function priceRequests(_req: Request, res: Response) {
+  ok(res, await delivery.priceRequests());
+}
+export async function decidePriceRequest(req: Request, res: Response) {
+  ok(res, await delivery.decidePriceRequest(v(req).params.id, req.body.approve));
+}
+export async function setDeliveryAccess(req: Request, res: Response) {
+  ok(res, await delivery.setDeliveryAccess(v(req).params.vendorId, req.body.canManageDelivery));
+}
+
+// ── Home charts ──
+export async function adminOverview(_req: Request, res: Response) {
+  ok(res, await overview.adminOverview());
+}
+export async function vendorOverview(req: Request, res: Response) {
+  ok(res, await overview.vendorOverview(req.vendor._id));
 }

@@ -24,6 +24,9 @@ const parts = [
   { file: "1-reseller-and-store", name: "Vendly API · 1 Reseller & store", folders: ["0.", "1.", "2.", "5."] },
   { file: "2-vendor", name: "Vendly API · 2 Vendor", folders: ["0.", "1.", "3."] },
   { file: "3-admin", name: "Vendly API · 3 Admin", folders: ["0.", "1.", "4."] },
+  // Stage 4: checkout and the reseller's money; then the admin's orders and money
+  { file: "4-checkout-and-money", name: "Vendly API · 4 Checkout & reseller money", folders: ["0.", "1.", "6.", "7."] },
+  { file: "5-admin-orders", name: "Vendly API · 5 Admin orders & money", folders: ["0.", "1.", "8."] },
 ];
 
 const countRequests = (items) => items.reduce((n, i) => n + (i.item ? countRequests(i.item) : 1), 0);
