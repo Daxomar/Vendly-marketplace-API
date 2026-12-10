@@ -34,8 +34,39 @@ Update it when something ships or a decision changes.
 - Decisions needed: delivery (who, fee, flat or by area), refunds and returns policy, hold period,
   payout schedule, SMS provider, who handles complaints on day one.
 
+## Search and link previews (SEO)
+
+**Done in code (web PR #23):** `sitemap.xml`, `robots.txt`, a description and canonical address on
+every public page, and "noindex" on dashboards, sign-in pages, invite links and `/type`. Set
+`NEXT_PUBLIC_SITE_URL` (e.g. `https://vendly.com`, no trailing slash) on the live web app, or the
+sitemap and canonical links point at localhost.
+
+**David: Google Search Console, once the site is live on its real domain**
+1. Go to search.google.com/search-console and sign in with the Google account that should own Vendly.
+2. Add property → choose **Domain** (covers www and non-www) → type the domain, e.g. `vendly.com`.
+3. Google shows a **TXT record**. In the DNS settings where the domain was bought (or Vercel/Cloudflare
+   if the nameservers point there), add it: type `TXT`, name `@`, value = the text Google gave.
+   Wait a few minutes, then press **Verify** (DNS can take up to a day).
+4. **Sitemaps** (left menu) → enter `sitemap.xml` → Submit. Status should become "Success".
+5. **URL inspection** (top bar) → paste the home page URL → **Request indexing**. Repeat for
+   `/for-vendors` and `/faq`.
+6. Check after a week: **Pages** (what is indexed and why not), **Performance** (which searches bring
+   people, clicks, position). Dashboards and login pages listed as "Excluded by noindex" is correct.
+7. Optional: add the same domain to **Bing Webmaster Tools** (it can import from Search Console in one
+   click) and to **Google Business Profile** if Vendly has an office or service area.
+
+**Still to build (with Stage 4's customer store pages)**
+- Link previews for store and product links on WhatsApp, Snapchat and Instagram: Open Graph title,
+  description and a generated 1200×630 image per store and product (photo, name, customer price; never
+  vendor name, base price or profit). Store pages say `noindex` but stay crawlable for previews.
+- A share image for the landing page (`opengraph-image`).
+- A few help pages answering what people search for ("sell online without stock in Ghana", "become a
+  reseller", "sell on WhatsApp Status"); David writes or approves the wording.
+- Later, with handles: store addresses like `ama-7kq3mx.vendly.store` on a separate store domain
+  (wildcard DNS + certificate, `proxy.ts` rewrite to `/s/...`).
+
 ## After Stage 4
-- **Pay for me:** the student turns her cart into a payment request (order status "waiting for
+- **Pay for me:** the buyer turns her cart into a payment request (order status "waiting for
   someone to pay") and shares `vendly.com/pay/<random token>`. The payer sees items, total and her
   first name and town only. Stock is reserved only when the payer taps Pay; the link expires after
   48 hours; `recipient` and `payer` are kept separately on the order; the reseller still earns.
