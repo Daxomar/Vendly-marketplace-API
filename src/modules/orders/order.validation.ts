@@ -104,3 +104,6 @@ export const revenueQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[
 
 // POST /admin/orders/:id/vendor-paid-back: the vendor returned what it got for a refunded order
 export const paidBackSchema = z.object({ reference: z.string().trim().min(3).max(100) });
+
+// People stats params
+export const resellerIdParamsSchema = z.object({ resellerId: z.string().regex(/^[a-f0-9]{24}$/i, "Not a valid id") });

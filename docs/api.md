@@ -276,6 +276,11 @@ and hand the account over later.
 | GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting` |
 | PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
 | GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit) |
+| GET | `/admin/stats/resellers` | | People pages, paid orders only: `{ totals: { volume, paid }, byId: { <resellerId>: { sales, orders, volume, profit } } }` (this month) |
+| GET | `/admin/stats/resellers/:resellerId` | | One reseller: `{ volume, orders, customers, repeat, risk (% unpaid checkouts), daysSince, topSelling[], thisMonth, lastMonth: { earned, sales, orders, days[] } }` |
+| GET | `/admin/stats/vendors` | | `byId: { <vendorId>: { sales, orders, volume, owed, paidThisMonth, paidOrdersThisMonth, keptThisMonth } }` |
+| GET | `/admin/stats/vendors/:vendorId/best-sellers` | | Its 5 best products this month: `[{ name, photo, sold, total }]` |
+| GET | `/vendor/stats/resellers` | | Per reseller, this vendor's paid orders this month: `byId: { <resellerId>: { sales, orders, yourSales } }` |
 | GET | `/admin/revenue` | `?month=YYYY-MM` (default this month) | Where every cedi customers paid went: `{ orders, paid, items, delivery, service, toVendors, owed, toResellers, riders, providerFees, transferFees, margin, withdrawalFees, payoutsSent, refunds: { orders, amount, serviceKept }, kept, byVendor: [{ vendorId, name, sales, kept, orders }] }`. Live orders only (paid, not refunded or cancelled). kept = margin + service fees − Paystack fees − transfer fees + withdrawal fees (+ service fees left by refunds) |
 
 ### The first admin on a new server

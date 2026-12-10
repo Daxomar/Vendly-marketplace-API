@@ -299,3 +299,20 @@ describe("home charts", () => {
     expect((await techHub.get("/api/v1/admin/revenue")).status).toBe(403);
   });
 });
+
+describe("people pages", () => {
+  it("admin reseller and vendor numbers come from paid orders", async () => {
+    const r = (await admin.get("/api/v1/admin/stats/resellers")).body.data;
+    expect(r.totals.volume).toBeGreaterThan(0);
+    const amaId = Object.keys(r.byId)[0];
+    expect(r.byId[amaId].orders).toBeGreaterThan(0);
+    const detail = (await admin.get(`/api/v1/admin/stats/resellers/${amaId}`)).body.data;
+    expect(detail.customers).toBeGreaterThan(0);
+    expect(detail.thisMonth.days.length).toBeGreaterThan(27);
+    const v = (await admin.get("/api/v1/admin/stats/vendors")).body.data;
+    expect(Object.values(v.byId).some((x: any) => x.orders > 0)).toBe(true);
+    const mine = (await techHub.get("/api/v1/vendor/stats/resellers")).body.data;
+    expect(Object.values(mine.byId).some((x: any) => x.yourSales > 0)).toBe(true);
+    expect((await techHub.get("/api/v1/admin/stats/vendors")).status).toBe(403);
+  });
+});
