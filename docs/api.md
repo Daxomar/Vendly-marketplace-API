@@ -207,11 +207,11 @@ Payout details: the same `payout-banks`, `payout-check` and Paystack check on `P
 | Method | Path | Body / query |
 |---|---|---|
 | POST | `/vendors` | `{ ownerName, email, password?, businessName, description?, phone?, categoryIds?, pickupLocation?, approve? (default true) }` |
-| GET | `/vendors` | `?status=pending\|approved\|suspended&search=&page=1&limit=20` |
+| GET | `/vendors` | `?status=pending\|approved\|suspended&search=&page=1&limit=20` (search: business name, join code or id) |
 | GET | `/vendors/:vendorId` | The vendor page: profile, login account (name, email, verified, banned), `joinUrl`, `productCount` and `resellers` (each with store title and link) |
 | PATCH | `/vendors/:vendorId/status` | `{ status: "approved" \| "suspended" \| "pending" }`. First approval generates the `vendorCode`. Suspending closes all stores selling this vendor at once |
 | POST | `/vendors/:vendorId/handover` | Emails the vendor a "set your password" link (1 hour) and sets `managedByAdmin: false` |
-| GET | `/resellers?status=&search=` | Resellers (search by name, email or code) with `storeCount` |
+| GET | `/resellers?status=&search=` | Resellers (search by name, email, reseller code or id) with `storeCount` |
 | GET | `/resellers/:resellerId` | The reseller page: profile, login account (verified? banned?), balances, payout details and every store, including ones they left |
 | PATCH | `/resellers/:resellerId/status` | `{ status: "active" \| "suspended" }`. Suspended resellers can't use their dashboard; their stores close |
 | GET | `/products` | `?vendorId=&status=&q=&page=&limit=`. Every vendor's products with `vendorPrice`, `basePrice`, `basePriceLocked`, `margin` and the vendor's name |
@@ -233,7 +233,7 @@ and hand the account over later.
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab |
+| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab. `search` = order code (or part), customer phone or order id |
 | GET | `/admin/orders/payment-requests` | | Orders waiting for the vendor to be paid, oldest first, with payout details |
 | POST | `/admin/orders/pay-vendor` | `{ orderIds, method, reference, fee?, note?, confirmedByPhone }` | Marks them vendor_paid. One vendor per batch |
 | GET | `/admin/orders/:id` | | One order, with the customer |
@@ -241,7 +241,7 @@ and hand the account over later.
 | POST | `/admin/orders/:id/sent`, `/delivered` | | processing, then delivered (`finalAt` = + holdHours) |
 | POST | `/admin/orders/:id/refund` | `{ reason }` | Pending only. `refundAmount` = total − service fee; stock goes back |
 | POST | `/admin/orders/:id/hold` | `{ held }` | Holds the reseller's profit on a delivered order |
-| GET | `/admin/complaints?status=open\|resolved\|rejected` | | With the order; `meta.open` |
+| GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open` |
 | PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |
 | GET, POST | `/admin/delivery-locations` | `{ name, covers?, note?, price, isActive? }` | Places and prices |
 | PATCH | `/admin/delivery-locations/:id` | any of those | Past orders keep the price they paid |

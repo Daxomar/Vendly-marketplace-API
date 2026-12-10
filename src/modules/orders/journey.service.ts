@@ -30,7 +30,15 @@ async function move(filter: object, update: object | object[], notAllowed: strin
 // Admin: every order. Vendor: their own (scope = { vendorId }). Reseller: hers (scope = { resellerId }).
 export async function listOrders(scope: object, query: { tab: string; search?: string; page: number; limit: number }) {
   const filter: any = { ...scope, ...(TABS[query.tab] || TABS.pending) };
-  if (query.search) filter.$or = [{ code: { $regex: query.search.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "") } }, { "customer.phone": query.search.trim() }];
+  // Search by order code (part of it is enough), the customer's phone, or the order's id
+  if (query.search) {
+    const q = query.search.trim();
+    filter.$or = [
+      { code: { $regex: q.toUpperCase().replace(/[^A-Z0-9-]/g, "") } },
+      { "customer.phone": q.replace(/\s/g, "") },
+      ...(/^[a-f0-9]{24}$/i.test(q) ? [{ _id: q }] : []),
+    ];
+  }
   const [items, total, counts] = await Promise.all([
     Order.find(filter).sort({ paidAt: -1, createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).populate("vendorId", "businessName").lean(),
     Order.countDocuments(filter),

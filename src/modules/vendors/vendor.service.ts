@@ -73,7 +73,11 @@ export async function createVendor(input: CreateVendorInput) {
 export async function listVendors(query: { status?: string; search?: string; page: number; limit: number }) {
   const filter: Record<string, unknown> = {};
   if (query.status) filter.status = query.status;
-  if (query.search) filter.businessName = { $regex: escapeRegex(query.search), $options: "i" };
+  // Search by business name, join code (TECHHUB) or the vendor's id
+  if (query.search) {
+    const pattern = { $regex: escapeRegex(query.search.trim()), $options: "i" };
+    filter.$or = [{ businessName: pattern }, { vendorCode: pattern }, ...(/^[a-f0-9]{24}$/i.test(query.search.trim()) ? [{ _id: query.search.trim() }] : [])];
+  }
 
   const [items, total] = await Promise.all([
     VendorProfile.find(filter)

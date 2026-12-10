@@ -53,6 +53,7 @@ export const payVendorSchema = z.object({
 export const holdSchema = z.object({ held: z.boolean() });
 export const complaintsQuerySchema = z.object({
   status: z.enum(["open", "resolved", "rejected"]).optional(),
+  search: z.string().trim().max(40).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });

@@ -25,9 +25,14 @@ export async function resellerComplaint(resellerId: any, orderId: string, input:
   return raise(order, "reseller", input);
 }
 
-// GET /admin/complaints?status=open|resolved|rejected
-export async function listComplaints(query: { status?: string; page: number; limit: number }) {
+// GET /admin/complaints?status=open|resolved|rejected&search=
+export async function listComplaints(query: { status?: string; search?: string; page: number; limit: number }) {
   const filter: any = query.status ? { status: query.status } : {};
+  // Search by order code (part of it is enough) or the complaint's id
+  if (query.search) {
+    const q = query.search.trim();
+    filter.$or = [{ code: { $regex: q.toUpperCase().replace(/[^A-Z0-9-]/g, "") } }, ...(/^[a-f0-9]{24}$/i.test(q) ? [{ _id: q }] : [])];
+  }
   const [items, total, open] = await Promise.all([
     Complaint.find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit)
       .populate({ path: "orderId", select: "code status storeTitle total customer lines delivery profitHeld vendorId", populate: { path: "vendorId", select: "businessName" } }).lean(),

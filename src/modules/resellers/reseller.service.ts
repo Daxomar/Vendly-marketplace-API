@@ -11,7 +11,8 @@ export async function listResellers(query: { status?: string; search?: string; p
   if (query.status) filter.status = query.status;
   if (query.search) {
     const pattern = { $regex: escapeRegex(query.search), $options: "i" };
-    filter.$or = [{ name: pattern }, { email: pattern }, { resellerCode: pattern }];
+    const id = query.search.trim();
+    filter.$or = [{ name: pattern }, { email: pattern }, { resellerCode: pattern }, ...(/^[a-f0-9]{24}$/i.test(id) ? [{ _id: id }] : [])];
   }
 
   const [items, total] = await Promise.all([
