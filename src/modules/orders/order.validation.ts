@@ -98,3 +98,6 @@ export const locationIdParamsSchema = z.object({ locationId: objectId });
 export const vendorDeliverySchema = z.object({ isOn: z.boolean().optional(), ownPrice: pesewas.nullable().optional() }).refine((b) => b.isOn !== undefined || b.ownPrice !== undefined, "Send isOn or ownPrice");
 export const decidePriceSchema = z.object({ approve: z.boolean() });
 export const deliveryAccessSchema = z.object({ canManageDelivery: z.boolean() });
+
+// GET /admin/revenue?month=2026-12 (defaults to this month)
+export const revenueQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM").optional() });

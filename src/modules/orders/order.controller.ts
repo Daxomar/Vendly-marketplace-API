@@ -169,6 +169,9 @@ export async function setDeliveryAccess(req: Request, res: Response) {
 export async function adminOverview(_req: Request, res: Response) {
   ok(res, await overview.adminOverview());
 }
+export async function adminRevenue(req: Request, res: Response) {
+  ok(res, await overview.adminRevenue(req.validated.query.month));
+}
 export async function vendorOverview(req: Request, res: Response) {
   ok(res, await overview.vendorOverview(req.vendor._id));
 }

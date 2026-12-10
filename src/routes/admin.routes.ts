@@ -95,6 +95,7 @@ router.patch("/settings", validate({ body: updateSettingsSchema }), settingsCont
 
 // Home chart: this month and last month from real orders
 router.get("/overview", orderController.adminOverview);
+router.get("/revenue", validate({ query: orderV.revenueQuerySchema }), orderController.adminRevenue);
 
 // ── Orders (Stage 4): every order, the vendor payment step, sent / delivered, refunds ──
 router.get("/orders", validate({ query: orderV.listOrdersQuerySchema }), orderController.adminOrders);

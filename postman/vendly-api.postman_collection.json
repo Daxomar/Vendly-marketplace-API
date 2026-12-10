@@ -4045,6 +4045,38 @@
           }
         },
         {
+          "name": "Revenue for a month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/revenue?month=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "revenue"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "",
+                  "description": "YYYY-MM; empty = this month"
+                }
+              ]
+            },
+            "description": "Where every cedi customers paid went: items, delivery, service fees; to vendors (and still owed), resellers, riders, Paystack, transfer fees; withdrawal fees kept; refunds; what Vendly kept, by vendor."
+          }
+        },
+        {
           "name": "Orders: pending tab (saves orderId)",
           "event": [
             {

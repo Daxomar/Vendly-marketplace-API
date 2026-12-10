@@ -223,4 +223,14 @@ describe("home charts", () => {
     expect((await admin.get("/api/v1/admin/overview")).body.data.thisMonth.orders).toBeGreaterThan(0);
     expect((await techHub.get("/api/v1/vendor/overview")).body.data.thisMonth.paid).toBeGreaterThan(0);
   });
+
+  it("revenue adds up: customers paid = items + delivery + service fees, split by vendor", async () => {
+    const r = (await admin.get("/api/v1/admin/revenue")).body.data;
+    expect(r.orders).toBeGreaterThan(0);
+    expect(r.paid).toBe(r.items + r.delivery + r.service);
+    expect(r.byVendor.reduce((t: number, v: any) => t + v.sales, 0)).toBe(r.items);
+    expect(r.byVendor.reduce((t: number, v: any) => t + v.kept, 0)).toBe(r.margin);
+    expect((await admin.get("/api/v1/admin/revenue?month=2026-13")).status).toBe(400);
+    expect((await techHub.get("/api/v1/admin/revenue")).status).toBe(403);
+  });
 });

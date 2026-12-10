@@ -2,7 +2,7 @@
 //   admin:  what customers paid (paidAt), what Vendly kept (margin), how many orders
 //   vendor: what Vendly paid the vendor (vendorPayment.paidAt), how many orders
 import mongoose from "mongoose";
-import { Order } from "../../models/index.js";
+import { Order, Payout } from "../../models/index.js";
 
 const PAID = ["pending", "processing", "delivered", "refunded", "cancelled"];
 
@@ -63,4 +63,60 @@ export async function vendorOverview(vendorId: any) {
     return { paid: sum(days, "paid"), orders: sum(days, "orders"), days };
   };
   return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), toStart: waiting };
+}
+
+// GET /admin/revenue?month=2026-12: where every cedi customers paid in that month went.
+// Live orders = paid and not refunded/cancelled. Refunds return everything but the service fee,
+// so a refunded order still leaves its service fee (and Paystack's fee) behind.
+// kept = Vendly's margin + (service fees − Paystack fees) − transfer fees + withdrawal fees.
+export async function adminRevenue(month?: string) {
+  const [y, m] = month ? month.split("-").map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
+  const from = new Date(y, m - 1, 1), to = new Date(y, m, 1);
+  const inMonth = { paidAt: { $gte: from, $lt: to } };
+  const LIVE = ["pending", "processing", "delivered"];
+
+  const [live, gone, byVendor, payouts] = await Promise.all([
+    Order.aggregate([
+      { $match: { ...inMonth, status: { $in: LIVE } } },
+      { $group: {
+        _id: null, orders: { $sum: 1 }, paid: { $sum: "$total" }, items: { $sum: "$subtotal" },
+        delivery: { $sum: "$delivery.fee" }, service: { $sum: "$serviceFee" },
+        toVendors: { $sum: "$toVendor" },
+        owed: { $sum: { $cond: [{ $ifNull: ["$vendorPayment.paidAt", false] }, 0, "$toVendor"] } },
+        toResellers: { $sum: { $cond: ["$personal", 0, "$resellerProfit"] } },
+        riders: { $sum: { $cond: [{ $eq: ["$delivery.by", "vendly"] }, "$delivery.fee", 0] } },
+        providerFees: { $sum: "$providerFee" }, transferFees: { $sum: "$vendorPayment.fee" },
+        margin: { $sum: "$vendlyMargin" },
+      } },
+    ]),
+    Order.aggregate([
+      { $match: { ...inMonth, status: { $in: ["refunded", "cancelled"] } } },
+      { $group: { _id: null, orders: { $sum: 1 }, refunded: { $sum: { $subtract: ["$total", "$serviceFee"] } }, service: { $sum: "$serviceFee" }, providerFees: { $sum: "$providerFee" } } },
+    ]),
+    Order.aggregate([
+      { $match: { ...inMonth, status: { $in: LIVE } } },
+      { $group: { _id: "$vendorId", sales: { $sum: "$subtotal" }, kept: { $sum: "$vendlyMargin" }, orders: { $sum: 1 } } },
+      { $lookup: { from: "vendorprofiles", localField: "_id", foreignField: "_id", as: "v" } },
+      { $project: { name: { $ifNull: [{ $first: "$v.businessName" }, "Removed vendor"] }, sales: 1, kept: 1, orders: 1 } },
+      { $sort: { kept: -1 } },
+    ]),
+    Payout.aggregate([
+      { $match: { status: "sent", decidedAt: { $gte: from, $lt: to } } },
+      { $group: { _id: null, fees: { $sum: "$fee" }, sent: { $sum: "$net" } } },
+    ]),
+  ]);
+  const l = live[0] || {}, g = gone[0] || {}, p = payouts[0] || {};
+  const n = (v: any) => v || 0;
+  const kept = n(l.margin) + n(l.service) - n(l.providerFees) - n(l.transferFees) + n(p.fees)
+    + n(g.service) - n(g.providerFees);
+  return {
+    month: `${y}-${String(m).padStart(2, "0")}`,
+    orders: n(l.orders), paid: n(l.paid), items: n(l.items), delivery: n(l.delivery), service: n(l.service),
+    toVendors: n(l.toVendors), owed: n(l.owed), toResellers: n(l.toResellers), riders: n(l.riders),
+    providerFees: n(l.providerFees), transferFees: n(l.transferFees), margin: n(l.margin),
+    withdrawalFees: n(p.fees), payoutsSent: n(p.sent),
+    refunds: { orders: n(g.orders), amount: n(g.refunded), serviceKept: n(g.service) - n(g.providerFees) },
+    kept,
+    byVendor: byVendor.map((v: any) => ({ vendorId: v._id, name: v.name, sales: v.sales, kept: v.kept, orders: v.orders })),
+  };
 }
