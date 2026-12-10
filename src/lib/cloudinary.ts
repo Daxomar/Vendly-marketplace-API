@@ -4,6 +4,7 @@
 import { v2 as cloudinary } from "cloudinary";
 import { env, features } from "../config/env.js";
 import { AppError } from "../utils/AppError.js";
+import { logger } from "./logger.js";
 
 if (features.cloudinary) {
   cloudinary.config({
@@ -29,7 +30,23 @@ export async function uploadImage(buffer: Buffer, folder: string): Promise<{ url
   });
 }
 
-export async function deleteImage(publicId: string) {
+export async function deleteImage(publicId: string, resourceType: "image" | "video" = "image") {
   if (!features.cloudinary || !publicId) return;
-  await cloudinary.uploader.destroy(publicId, { invalidate: true });
+  await cloudinary.uploader.destroy(publicId, { invalidate: true, resource_type: resourceType });
 }
+
+// Files that are no longer used anywhere (a photo removed from a product, an archived product's
+// extra photos, a product replaced by an import). Never blocks the request: a failed delete is
+// logged and leaves an orphan file in Cloudinary, not a broken product.
+export function deleteFiles(files: { publicId?: string }[] = [], resourceType: "image" | "video" = "image") {
+  for (const f of files) {
+    if (!f?.publicId) continue;
+    deleteImage(f.publicId, resourceType).catch((err) => logger.error(`Cloudinary delete failed for ${f.publicId}: ${err?.message}`));
+  }
+}
+
+// What was in `before` but isn't in `after` (compared by publicId)
+export const removedFiles = (before: any[] = [], after: any[] = []) => {
+  const kept = new Set(after.map((f) => f?.publicId).filter(Boolean));
+  return before.filter((f) => f?.publicId && !kept.has(f.publicId));
+};

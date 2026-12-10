@@ -39,6 +39,8 @@ const vendorProfileSchema = new mongoose.Schema(
       type: new mongoose.Schema(
         {
           method: { type: String, enum: ["momo", "bank"], required: true },
+          bankCode: { type: String, trim: true }, // Paystack's code: MTN, VOD, ATL or a bank's
+          verifiedAt: { type: Date }, // when Paystack confirmed accountName (modules/payouts)
           network: { type: String, trim: true },
           accountName: { type: String, trim: true, required: true },
           accountNumber: { type: String, trim: true, required: true },
@@ -50,6 +52,8 @@ const vendorProfileSchema = new mongoose.Schema(
 
     // true while the Vendly team runs this vendor's account
     managedByAdmin: { type: Boolean, default: true },
+    // Vendly runs a vendor's delivery until an admin lets it turn places on/off itself (Stage 4)
+    canManageDelivery: { type: Boolean, default: false },
     approvedAt: { type: Date, default: null },
   },
   { timestamps: true }

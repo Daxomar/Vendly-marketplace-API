@@ -1,6 +1,7 @@
 // Profiles: the business side of an account.
 //  - Resellers get a ResellerProfile + StoreConfig automatically at sign-up.
 //  - Vendors get a VendorProfile when an admin creates them (see modules/vendors).
+import { verifiedDetails } from "../payouts/payoutAccount.service.js";
 import { ResellerProfile, VendorProfile, StoreConfig } from "../../models/index.js";
 import { generateResellerCode, isDuplicateKey } from "../../utils/codes.js";
 import { notFound } from "../../utils/AppError.js";
@@ -83,6 +84,7 @@ export async function getMe(user: Express.Request["user"]) {
 // ── Reseller ───────────────────────────────────────────────
 
 export async function updateResellerProfile(resellerId: string, input: any) {
+  if (input.payoutDetails) input = { ...input, payoutDetails: await verifiedDetails(input.payoutDetails) };
   const profile = await ResellerProfile.findByIdAndUpdate(resellerId, { $set: input }, { returnDocument: "after", runValidators: true });
   if (!profile) throw notFound("PROFILE_NOT_FOUND", "Reseller profile not found");
   return profile;
@@ -114,6 +116,7 @@ export async function updateStoreConfig(resellerId: string, input: any) {
 // ── Vendor ─────────────────────────────────────────────────
 
 export async function updateVendorProfile(vendorId: string, input: any) {
+  if (input.payoutDetails) input = { ...input, payoutDetails: await verifiedDetails(input.payoutDetails) };
   const set: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {
     // Nested sections are merged field by field, like updateStoreConfig

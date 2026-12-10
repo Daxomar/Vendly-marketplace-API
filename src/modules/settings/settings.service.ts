@@ -10,6 +10,14 @@ const CACHE_SECONDS = 60;
 function view(doc: any) {
   return {
     rejoinWait: { enabled: Boolean(doc.rejoinWait?.enabled), days: doc.rejoinWait?.days ?? 7 },
+    provider: doc.provider || "paystack",
+    serviceFee: { mode: doc.serviceFee?.mode || "pass", flat: doc.serviceFee?.flat ?? 0, threshold: doc.serviceFee?.threshold ?? 0 },
+    moolreAddsOwnFee: Boolean(doc.moolreAddsOwnFee),
+    payouts: { mode: doc.payouts?.mode || "manual", confirmByPhone: doc.payouts?.confirmByPhone !== false, paused: Boolean(doc.payouts?.paused) },
+    holdHours: doc.holdHours ?? 24,
+    withdrawalFeePercent: doc.withdrawalFeePercent ?? 1.5,
+    minWithdrawal: doc.minWithdrawal ?? 2000,
+    marginGuardPercent: doc.marginGuardPercent ?? 3,
     updatedAt: doc.updatedAt || null,
     updatedBy: doc.updatedBy || null,
   };
@@ -31,10 +39,17 @@ export async function getSettings() {
 }
 
 // Save only what was sent (one switch at a time from the dashboard)
-export async function updateSettings(input: { rejoinWait?: { enabled?: boolean; days?: number } }, adminUserId: string) {
+export async function updateSettings(input: Record<string, any>, adminUserId: string) {
+  // Flatten what was sent into dotted paths ({ serviceFee: { mode } } → "serviceFee.mode"),
+  // so one switch can change without touching its neighbours
   const set: Record<string, unknown> = { updatedBy: adminUserId };
-  if (input.rejoinWait?.enabled !== undefined) set["rejoinWait.enabled"] = input.rejoinWait.enabled;
-  if (input.rejoinWait?.days !== undefined) set["rejoinWait.days"] = input.rejoinWait.days;
+  const flatten = (obj: Record<string, any>, prefix = "") => {
+    for (const [key, value] of Object.entries(obj)) {
+      if (value && typeof value === "object" && !Array.isArray(value)) flatten(value, `${prefix}${key}.`);
+      else if (value !== undefined) set[`${prefix}${key}`] = value;
+    }
+  };
+  flatten(input);
 
   const doc = await PlatformSettings.findOneAndUpdate(
     { key: "platform" },

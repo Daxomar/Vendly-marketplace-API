@@ -1,5 +1,6 @@
 // Admin side of resellers: list them, suspend or reactivate.
 // (The reseller's own side, like editing their profile, is in modules/profiles.)
+import { resellerMoney } from "../payouts/money.service.js";
 import { ResellerProfile, VendorMembership } from "../../models/index.js";
 import { notFound } from "../../utils/AppError.js";
 import { storeUrl } from "../../utils/links.js";
@@ -11,7 +12,8 @@ export async function listResellers(query: { status?: string; search?: string; p
   if (query.status) filter.status = query.status;
   if (query.search) {
     const pattern = { $regex: escapeRegex(query.search), $options: "i" };
-    filter.$or = [{ name: pattern }, { email: pattern }, { resellerCode: pattern }];
+    const id = query.search.trim();
+    filter.$or = [{ name: pattern }, { email: pattern }, { resellerCode: pattern }, ...(/^[a-f0-9]{24}$/i.test(id) ? [{ _id: id }] : [])];
   }
 
   const [items, total] = await Promise.all([
@@ -59,7 +61,7 @@ export async function getResellerForAdmin(resellerId: string) {
       phoneNumber: reseller.phoneNumber || null,
       resellerCode: reseller.resellerCode,
       status: reseller.status,
-      balances: reseller.balances,
+      balances: await liveBalances(reseller._id),
       totalSales: reseller.totalSales,
       payoutDetails: reseller.payoutDetails,
       createdAt: reseller.createdAt,
@@ -92,4 +94,10 @@ export async function setResellerStatus(resellerId: string, status: "active" | "
 
 function escapeRegex(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// The admin's view of her money, worked out live from orders (same as her Money page)
+async function liveBalances(resellerId: any) {
+  const m = await resellerMoney(resellerId);
+  return { pending: m.onTheWay, available: m.available, paidOut: m.paidOut, requested: m.requested };
 }

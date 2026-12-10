@@ -906,6 +906,493 @@
             },
             "description": "Returns uploadUrl + fields; the browser posts the file with them straight to Cloudinary."
           }
+        },
+        {
+          "name": "CSV import: check rows (saves nothing)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/products/import/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "products",
+                "import",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"set\",\n  \"rows\": [\n    {\n      \"row\": 2,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Silver\",\n      \"sku\": \"TH-STAND-1\",\n      \"price\": \"150\",\n      \"stock\": \"20\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 3,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Black\",\n      \"sku\": \"TH-STAND-2\",\n      \"price\": \"150\",\n      \"stock\": \"10\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 4,\n      \"name\": \"Ring Light\",\n      \"sku\": \"TH-RING\",\n      \"price\": \"1,2OO\",\n      \"stock\": \"4\",\n      \"category\": \"Phones & Accessories\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The browser reads the CSV and sends its rows. Each row comes back with an action: update (same SKU), new_option (same product name), new_product (hidden until it has a photo) or skip with a problem. mode \"set\" = file stock is the new level; \"add\" = extra to add."
+          }
+        },
+        {
+          "name": "CSV import: import the good rows",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/products/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "products",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"set\",\n  \"rows\": [\n    {\n      \"row\": 2,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Silver\",\n      \"sku\": \"TH-STAND-1\",\n      \"price\": \"150\",\n      \"stock\": \"20\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 3,\n      \"name\": \"Laptop Stand\",\n      \"option\": \"Black\",\n      \"sku\": \"TH-STAND-2\",\n      \"price\": \"150\",\n      \"stock\": \"10\",\n      \"category\": \"Phones & Accessories\"\n    },\n    {\n      \"row\": 4,\n      \"name\": \"Ring Light\",\n      \"sku\": \"TH-RING\",\n      \"price\": \"1,2OO\",\n      \"stock\": \"4\",\n      \"category\": \"Phones & Accessories\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Checks again, then saves the good rows. Returns created, updated, options, skipped and every row. Running the same file again in \"set\" mode only updates. An images column (URLs joined with |) replaces the product photos and deletes the old Cloudinary files."
+          }
+        },
+        {
+          "name": "Orders: pending tab (saves orderId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves ids from this response into variables, so the next requests can use them",
+                  "const json = pm.response.json();",
+                  "try { const v = json.data[0].id; if (v !== undefined && v !== null) pm.environment.set(\"orderId\", v); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/orders?tab=pending&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "tab",
+                  "value": "pending"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Stage 4. Tabs: pending, processing, delivered, closed. search= order code or id. customer is null unless TechHub delivers it itself and Vendly paid it."
+          }
+        },
+        {
+          "name": "One order",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "orders",
+                "{{orderId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Start the order (asks to be paid)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/orders/{{orderId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "orders",
+                "{{orderId}}",
+                "start"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"Ready now · Packed and ready\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "new → asked. Vendly then calls and pays (admin: Pay vendor). The vendor never marks itself paid."
+          }
+        },
+        {
+          "name": "Can't fulfil it (cancels, before Vendly pays)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/orders/{{orderId}}/cant-fulfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "orders",
+                "{{orderId}}",
+                "cant-fulfil"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Out of stock\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mark sent out (only if TechHub delivers)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/orders/{{orderId}}/sent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "orders",
+                "{{orderId}}",
+                "sent"
+              ]
+            },
+            "description": "Refused with ORDER_STEP_NOT_ALLOWED unless the order is vendor_paid and delivery.by is vendor."
+          }
+        },
+        {
+          "name": "Mark delivered (only if TechHub delivers)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/orders/{{orderId}}/delivered",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "orders",
+                "{{orderId}}",
+                "delivered"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payments from Vendly",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "payments"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Home chart (this month, last month)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "overview"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delivery places (saves locationId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves ids from this response into variables, so the next requests can use them",
+                  "const json = pm.response.json();",
+                  "try { const v = json.data.places[0].id; if (v !== undefined && v !== null) pm.environment.set(\"locationId\", v); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "delivery"
+              ]
+            },
+            "description": "canManage is false until an admin allows it (Admin → Let TechHub manage delivery)."
+          }
+        },
+        {
+          "name": "Ask for my own price at a place",
+          "event": [],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/delivery/{{locationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "delivery",
+                "{{locationId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownPrice\": 3000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Pesewas. Waits for the admin. ownPrice: null withdraws it. { \"isOn\": false } switches the place off."
+          }
+        },
+        {
+          "name": "Payout networks (MoMo)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/payout-banks?method=momo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "payout-banks"
+              ],
+              "query": [
+                {
+                  "key": "method",
+                  "value": "momo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check a payout number's name",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/payout-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "payout-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankCode\": \"MTN\",\n  \"accountNumber\": \"0555555555\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Paystack's registered name for it. Needs PAYSTACK_SECRET_KEY."
+          }
         }
       ]
     }

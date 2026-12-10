@@ -12,7 +12,8 @@
     "create-admin": "tsx src/scripts/createAdmin.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "postman": "node postman/split.mjs"
+    "postman": "node postman/split.mjs",
+    "migrate:order-status": "tsx src/scripts/migrateOrderStatus.ts"
   },
   "repository": {
     "type": "git",

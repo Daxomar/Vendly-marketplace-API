@@ -9,3 +9,8 @@ export { Variant } from "./variant.model.js";
 export { ResellerPrice } from "./resellerPrice.model.js";
 export { ResellerMarkup } from "./resellerMarkup.model.js";
 export { PlatformSettings } from "./platformSettings.model.js";
+export { DeliveryLocation } from "./deliveryLocation.model.js";
+export { VendorDelivery } from "./vendorDelivery.model.js";
+export { Order } from "./order.model.js";
+export { Payout } from "./payout.model.js";
+export { Complaint, COMPLAINT_REASONS } from "./complaint.model.js";

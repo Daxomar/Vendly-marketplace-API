@@ -15,6 +15,26 @@ const platformSettingsSchema = new mongoose.Schema(
       days: { type: Number, default: 7, min: 1, max: 90 },
     },
 
+    // ── Stage 4: money rules (ROADMAP.md → Stage 4). Changes apply to new orders only. ──
+    provider: { type: String, enum: ["paystack", "moolre"], default: "paystack" },
+    // pass = customer pays the provider's exact fee · absorb = Vendly pays it ·
+    // flat = a fixed fee · threshold = pass, but only on totals above `threshold`
+    serviceFee: {
+      mode: { type: String, enum: ["pass", "absorb", "flat", "threshold"], default: "pass" },
+      flat: { type: Number, default: 0, min: 0 }, // pesewas
+      threshold: { type: Number, default: 0, min: 0 }, // pesewas
+    },
+    moolreAddsOwnFee: { type: Boolean, default: false }, // Moolre's page adds its fee itself → we add nothing
+    payouts: {
+      mode: { type: String, enum: ["manual", "moolre", "paystack"], default: "manual" },
+      confirmByPhone: { type: Boolean, default: true },
+      paused: { type: Boolean, default: false },
+    },
+    holdHours: { type: Number, default: 24, min: 0, max: 720 }, // after delivery, then final
+    withdrawalFeePercent: { type: Number, default: 1.5, min: 0, max: 20 },
+    minWithdrawal: { type: Number, default: 2000, min: 0 }, // pesewas
+    marginGuardPercent: { type: Number, default: 3, min: 0, max: 50 },
+
     updatedBy: { type: String, default: null }, // Better Auth user id of the admin
   },
   { timestamps: true }

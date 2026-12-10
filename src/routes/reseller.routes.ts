@@ -7,7 +7,11 @@ import { requireRole } from "../middleware/requireRole.js";
 import { loadReseller } from "../middleware/loadReseller.js";
 import { generalLimiter } from "../middleware/rateLimiters.js";
 import { validate } from "../middleware/validate.js";
+import * as orderController from "../modules/orders/order.controller.js";
+import * as orderV from "../modules/orders/order.validation.js";
 import * as profileController from "../modules/profiles/profile.controller.js";
+import * as payoutAccountController from "../modules/payouts/payoutAccount.controller.js";
+import { payoutBanksQuerySchema, payoutCheckSchema } from "../modules/profiles/profile.validation.js";
 import * as membershipController from "../modules/memberships/membership.controller.js";
 import * as catalogueController from "../modules/resellerCatalog/resellerCatalog.controller.js";
 import {
@@ -35,6 +39,11 @@ router.use(generalLimiter, requireAuth, requireRole("user"), loadReseller);
 // Profile
 router.get("/profile", profileController.getResellerProfile);
 router.patch("/profile", validate({ body: updateResellerProfileSchema }), profileController.updateResellerProfile);
+
+// Payout details: pick a network or bank, then Paystack says whose name the account is in.
+// Saving payoutDetails on /profile checks it again and refuses a name that doesn't match.
+router.get("/payout-banks", validate({ query: payoutBanksQuerySchema }), payoutAccountController.banks);
+router.post("/payout-check", validate({ body: payoutCheckSchema }), payoutAccountController.check);
 
 // Store branding (shared by all the reseller's stores)
 router.get("/store-config", profileController.getStoreConfig);
@@ -79,5 +88,19 @@ router.get(
   validate({ params: storeProductParamsSchema, query: shareKitQuerySchema }),
   catalogueController.getShareKit
 );
+
+// ── Money (Stage 4): live balances, withdrawals, her orders ──
+router.get("/money", orderController.resellerMoney);
+router.get("/payouts", orderController.resellerPayouts);
+router.post("/payouts", validate({ body: orderV.payoutRequestSchema }), orderController.requestPayout);
+router.get("/orders", validate({ query: orderV.resellerOrdersQuerySchema }), orderController.resellerOrders);
+
+// Buy for self: from any approved vendor at base price (the products come from /vendors/:slug/products)
+router.get("/buy/:vendorId/delivery", validate({ params: orderV.vendorIdParamsSchema }), orderController.personalChoices);
+router.post("/buy/:vendorId/quote", validate({ params: orderV.vendorIdParamsSchema, body: orderV.quoteSchema }), orderController.personalQuote);
+router.post("/buy/:vendorId/checkout", validate({ params: orderV.vendorIdParamsSchema, body: orderV.personalCheckoutSchema }), orderController.personalCheckout);
+
+// Complaints on one of her orders (Stage 4)
+router.post("/orders/:id/complaints", validate({ params: orderV.orderIdParamsSchema, body: orderV.complaintSchema }), orderController.resellerComplaint);
 
 export default router;

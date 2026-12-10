@@ -10,6 +10,16 @@ All `/api/v1` responses look like:
 - success: `{ "success": true, "data": ..., "meta"?: {...} }`
 - error: `{ "success": false, "code": "SOME_CODE", "message": "...", "details"?: ... }`
 
+
+### Order statuses (two fields)
+Every order has **`paymentStatus`** (`awaiting` → `success` | `failed` | `expired`; `success` → `refunded`) and
+**`deliveryStatus`** (`waiting` → `sent` → `delivered`; `waiting` → `cancelled` when the vendor can't fulfil).
+Every money number (Home, Revenue, vendor Home, reseller Money) counts `paymentStatus: "success"` only.
+Responses also carry `status`, one word for screens (`utils/orderStatus.ts`): awaiting_payment, pending,
+processing, delivered, refunded, cancelled, failed, expired. List tabs use the same words.
+A reseller's commission on an order (`commission` in her orders list) is **pending**, **earned**
+(success + delivered + 24h passed + not held: only this can be withdrawn) or **cancelled** (refunded).
+
 ## Auth (Better Auth, at `/api/auth`)
 
 These responses come from Better Auth, so they don't use the `{ success, data }` shape.
@@ -79,6 +89,27 @@ sign-up 30 per 10 min, password reset and verification emails 5 per 15 min, anyt
 minute. Generous because campus Wi-Fi and mobile networks put many people behind one IP.
 Over the limit: `429` from Better Auth.
 
+### Checkout and orders (Stage 4, no login)
+
+Money is pesewas. The customer never sees vendor names, vendor or base prices, or profit.
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| GET | `/api/v1/store/:code/:slug/delivery` | | Places this store delivers to: `{ id, name, covers, note, fee }` |
+| POST | `/api/v1/store/:code/:slug/quote` | `{ items: [{ variantId, qty }], locationId? }` | Lines with `price`, `available`, `enough`; `subtotal`, `delivery`, `serviceFee`, `total`, `deliveryChoices` |
+| POST | `/api/v1/store/:code/:slug/checkout` | `{ items, locationId, expectedTotal, deviceId?, customer: { name, phone, address, note? } }` | `201 { orderCode, orderUrl, paymentUrl, total }`: send the customer to `paymentUrl` (Paystack), which returns her to `orderUrl` |
+| GET | `/api/v1/orders/:code?t=` | `t` = the private token in `orderUrl` | Her order: status (one word), paymentStatus, deliveryStatus, step, lines, totals, `refundAmount`, complaints. Checks Paystack while unpaid |
+| POST | `/api/v1/orders/mine` | `{ deviceId }` | Orders placed from this phone, with their `orderUrl` |
+| POST | `/api/v1/orders/:code/complaints` | `{ t, reason, message }` | `201`. Reasons: `not_delivered`, `damaged`, `wrong_item`, `not_as_described`, `other` |
+| POST | `/api/v1/webhooks/paystack` | Paystack's raw body + `x-paystack-signature` | Signed calls only; the payment is still checked with Paystack |
+
+Errors: `PRICE_CHANGED` (409, `details.total` = the new total), `OUT_OF_STOCK` (409), `ITEM_UNAVAILABLE`,
+`DELIVERY_UNAVAILABLE`, `CART_EMPTY`, `PAYMENTS_NOT_CONFIGURED` (503, no `PAYSTACK_SECRET_KEY`),
+`ORDER_NOT_FOUND`, `COMPLAINT_OPEN`, `ORDER_FINAL`, `ORDER_NOT_COMPLAINABLE`.
+
+Unpaid orders hold their stock for `STOCK_RESERVATION_MINUTES` (35). Every minute the API checks
+older ones with Paystack, then expires them and releases the stock.
+
 ## Reseller (`/api/v1/reseller`, role `user`)
 
 | Method | Path | Body |
@@ -128,6 +159,22 @@ How a variant's price is worked out (`utils/pricing.ts`): asking price = overrid
 none; customer pays `max(asking, base)`; profit = customer price − base (never below 0). If the base price
 later rises above my price, the customer pays the base and I keep ₵0 until I raise my price.
 
+### Payout details and orders (reseller)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/reseller/payout-banks?method=momo\|bank` | | `[{ name, code }]` from Paystack (MTN, VOD, ATL or banks) |
+| POST | `/reseller/payout-check` | `{ bankCode, accountNumber }` | `{ accountName }`: the name Paystack has for it |
+| PATCH | `/reseller/profile` | `{ payoutDetails: { method, bankCode, network?, accountName, accountNumber } }` | Checked with Paystack again: a different name → `400 PAYOUT_NAME_MISMATCH` (`details.registeredName`). Saves Paystack's spelling and `verifiedAt` |
+| POST | `/reseller/orders/:id/complaints` | `{ reason, message }` | `201` |
+| GET | `/reseller/money` | | Live, from orders: `available`, `onTheWay`, `paidOut`, `requested`, `earnedAllTime`, `stores[]` (earned / on its way per store), `openRequest`, `rules { feePercent, minWithdrawal, paused, holdHours }` |
+| POST | `/reseller/payouts` | `{ amount }` (pesewas) | `201` a withdrawal request: `fee`, `net`, `payoutTo`. `PAYOUT_TOO_SMALL`, `PAYOUT_TOO_LARGE` (`details.available`), `PAYOUT_ALREADY_REQUESTED`, `PAYOUT_DETAILS_MISSING` (no Paystack-checked details), `PAYOUTS_PAUSED` |
+| GET | `/reseller/payouts` | | Her withdrawals, newest first |
+| GET | `/reseller/orders?tab=&store=&page=` | | Her orders: lines with her price and profit, `profitState` (`on_its_way`, `held`, `earned`, `lost`), customer first name and area. Never vendor prices. `meta.counts` per tab |
+| GET | `/reseller/buy/:vendorId/delivery` | | **Buy for self**: places that vendor delivers to |
+| POST | `/reseller/buy/:vendorId/quote` | `{ items, locationId? }` | Like the store quote, at **base price** (no profit) |
+| POST | `/reseller/buy/:vendorId/checkout` | `{ items, locationId, expectedTotal, customer }` | `201 { orderCode, orderUrl, paymentUrl, total }`, a "Personal order" |
+
 ## Vendor (`/api/v1/vendor`, role `vendor`, approved only)
 
 | Method | Path | Body |
@@ -150,6 +197,8 @@ Money is pesewas (₵350 = `35000`).
 | POST | `/products/:productId/variants` | `{ options?, label?, sku?, vendorPrice, stock? }` |
 | PATCH | `/products/:productId/variants/:variantId` | `{ options?, label?, vendorPrice?, stock?, isActive? }`. Stock can't go below what unpaid orders hold |
 | POST | `/uploads/signature` | Signed fields for a browser → Cloudinary upload: `{ uploadUrl, videoUploadUrl, fields: { api_key, timestamp, folder, signature } }`. `503 UPLOADS_NOT_CONFIGURED` without Cloudinary keys |
+| POST | `/products/import/check` | CSV import, nothing saved. Body `{ mode: "set"\|"add", rows: [{ row, name, option?, sku?, price (cedis text), stock, category?, images? }] }` (max 500). Each row comes back with `action`: `update` (same SKU), `new_option` (same product name), `new_product` (saved as draft until it has a photo) or `skip` + `problem`; plus `stockAfter` and a `flag` when stock would go below what unpaid checkouts hold |
+| POST | `/products/import` | Same body. Checks again, then saves the good rows: `{ created, updated, options, skipped, rows }`. `images` (URLs joined with `\|`) replaces a product's photos and deletes the old Cloudinary files |
 
 Uploading a photo: POST the file plus `fields` as form data to `uploadUrl`; Cloudinary replies with
 `secure_url` and `public_id`, which go into `images: [{ url: secure_url, publicId: public_id }]`.
@@ -157,16 +206,35 @@ Uploading a photo: POST the file plus `fields` as form data to `uploadUrl`; Clou
 Base price = vendor price + `VENDLY_MARGIN_PERCENT` (default 10%), rounded **up** to a whole cedi.
 It follows the vendor price automatically unless an admin set it by hand.
 
+### Orders and payout details (vendor)
+
+Payout details: the same `payout-banks`, `payout-check` and Paystack check on `PATCH /vendor/profile`.
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | `/vendor/orders?tab=pending\|processing\|delivered\|closed&search=&page=` | | Its orders. `customer` is `null` unless it delivers itself and Vendly has paid it (then first name, masked phone, address) |
+| GET | `/vendor/orders/:id` | | One order |
+| POST | `/vendor/orders/:id/start` | `{ pickup }` | new → asked: starts it and asks Vendly to be paid |
+| POST | `/vendor/orders/:id/cant-fulfil` | `{ reason }` | Cancels before Vendly pays. The customer is refunded minus the service fee |
+| POST | `/vendor/orders/:id/sent`, `/delivered` | | Only orders it delivers itself, after Vendly paid it |
+| GET | `/vendor/payments` | | `waiting`, `paidThisMonth`, `paidAllTime`, `history` |
+
+| GET | `/vendor/overview` | | Home chart: `thisMonth`/`lastMonth` `{ paid, orders, days[] }`, `toStart` (orders waiting for it) |
+| GET | `/vendor/delivery` | | `canManage`, and each place: `isOn`, `vendlyPrice`, `ownPrice`, `ownPriceStatus`, `by` (who delivers), `price` |
+| PATCH | `/vendor/delivery/:locationId` | `{ isOn?, ownPrice? }` | Only when `canManage` (else `403 DELIVERY_LOCKED`). An own price waits for the admin; `ownPrice: null` withdraws it |
+
+"Vendly paid you" is never the vendor's to mark: it happens when an admin pays (`pay-vendor`).
+
 ## Admin (`/api/v1/admin`, role `admin`)
 
 | Method | Path | Body / query |
 |---|---|---|
 | POST | `/vendors` | `{ ownerName, email, password?, businessName, description?, phone?, categoryIds?, pickupLocation?, approve? (default true) }` |
-| GET | `/vendors` | `?status=pending\|approved\|suspended&search=&page=1&limit=20` |
+| GET | `/vendors` | `?status=pending\|approved\|suspended&search=&page=1&limit=20` (search: business name, join code or id) |
 | GET | `/vendors/:vendorId` | The vendor page: profile, login account (name, email, verified, banned), `joinUrl`, `productCount` and `resellers` (each with store title and link) |
 | PATCH | `/vendors/:vendorId/status` | `{ status: "approved" \| "suspended" \| "pending" }`. First approval generates the `vendorCode`. Suspending closes all stores selling this vendor at once |
 | POST | `/vendors/:vendorId/handover` | Emails the vendor a "set your password" link (1 hour) and sets `managedByAdmin: false` |
-| GET | `/resellers?status=&search=` | Resellers (search by name, email or code) with `storeCount` |
+| GET | `/resellers?status=&search=` | Resellers (search by name, email, reseller code or id) with `storeCount` |
 | GET | `/resellers/:resellerId` | The reseller page: profile, login account (verified? banned?), balances, payout details and every store, including ones they left |
 | PATCH | `/resellers/:resellerId/status` | `{ status: "active" \| "suspended" }`. Suspended resellers can't use their dashboard; their stores close |
 | GET | `/products` | `?vendorId=&status=&q=&page=&limit=`. Every vendor's products with `vendorPrice`, `basePrice`, `basePriceLocked`, `margin` and the vendor's name |
@@ -183,6 +251,32 @@ It follows the vendor price automatically unless an admin set it by hand.
 
 Leave `password` out when Vendly manages the vendor: admins act as the vendor through impersonation,
 and hand the account over later.
+
+### Orders, complaints, delivery (admin, Stage 4)
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab. `search` = order code (or part), customer phone or order id |
+| GET | `/admin/orders/payment-requests` | | Orders waiting for the vendor to be paid, oldest first, with payout details |
+| POST | `/admin/orders/pay-vendor` | `{ orderIds, method, reference, fee?, note?, confirmedByPhone }` | Marks them vendor_paid. One vendor per batch |
+| GET | `/admin/orders/:id` | | One order, with the customer |
+| POST | `/admin/orders/:id/reject-request` | `{ reason }` | Sends a payment request back to new |
+| POST | `/admin/orders/:id/sent`, `/delivered` | | processing, then delivered (`finalAt` = + holdHours) |
+| POST | `/admin/orders/:id/refund` | `{ reason }` | While the parcel is waiting, or delivered and before `finalAt` (24h). `paymentStatus` → refunded; `refundAmount` = total − service fee; stock goes back only if it never left; if the vendor was already paid, `vendorRefund.owed` = what it got. The reseller's commission becomes cancelled |
+| GET | `/admin/vendor-refunds` | | Refunded orders whose vendor still owes Vendly (`vendorRefund.owed`, not paid back) |
+| POST | `/admin/orders/:id/vendor-paid-back` | `{ reference }` | The vendor returned the money (and took its product back) |
+| POST | `/admin/orders/:id/hold` | `{ held }` | Holds the reseller's profit on a delivered order |
+| GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open` |
+| PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |
+| GET, POST | `/admin/delivery-locations` | `{ name, covers?, note?, price, isActive? }` | Places and prices |
+| PATCH | `/admin/delivery-locations/:id` | any of those | Past orders keep the price they paid |
+| GET | `/admin/delivery-requests` | | Vendors' own prices waiting |
+| PATCH | `/admin/delivery-requests/:id` | `{ approve }` | Approved: the vendor delivers there itself, at its price |
+| PATCH | `/admin/vendors/:vendorId/delivery-access` | `{ canManageDelivery }` | Lets a vendor switch places and ask for prices |
+| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting` |
+| PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
+| GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit) |
+| GET | `/admin/revenue` | `?month=YYYY-MM` (default this month) | Where every cedi customers paid went: `{ orders, paid, items, delivery, service, toVendors, owed, toResellers, riders, providerFees, transferFees, margin, withdrawalFees, payoutsSent, refunds: { orders, amount, serviceKept }, kept, byVendor: [{ vendorId, name, sales, kept, orders }] }`. Live orders only (paid, not refunded or cancelled). kept = margin + service fees − Paystack fees − transfer fees + withdrawal fees (+ service fees left by refunds) |
 
 ### The first admin on a new server
 
