@@ -142,9 +142,10 @@ export async function listPayouts(query: { status?: string; search?: string; pag
     };
   }));
   // Exact count per status over ALL withdrawals (not the page, not the search), for the tabs
-  const byStatus = await Payout.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]);
+  const byStatus = await Payout.aggregate([{ $group: { _id: "$status", n: { $sum: 1 }, amount: { $sum: "$amount" } } }]);
   const counts = { requested: 0, sent: 0, rejected: 0, ...Object.fromEntries(byStatus.map((r: any) => [r._id, r.n])) };
-  return { items: withBalance, meta: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit), waiting, counts } };
+  const amounts = { requested: 0, sent: 0, rejected: 0, ...Object.fromEntries(byStatus.map((r: any) => [r._id, r.amount])) };
+  return { items: withBalance, meta: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit), waiting, counts, amounts } };
 }
 
 // PATCH /admin/payouts/:id { status: sent, reference } | { status: rejected, reason }

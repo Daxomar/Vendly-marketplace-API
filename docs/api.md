@@ -273,7 +273,7 @@ and hand the account over later.
 | GET | `/admin/delivery-requests` | | Vendors' own prices waiting |
 | PATCH | `/admin/delivery-requests/:id` | `{ approve }` | Approved: the vendor delivers there itself, at its price |
 | PATCH | `/admin/vendors/:vendorId/delivery-access` | `{ canManageDelivery }` | Lets a vendor switch places and ask for prices |
-| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting`, and `meta.counts` per status over all withdrawals (not the page or the search) |
+| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting`, and `meta.counts` and `meta.amounts` (sum asked) per status over all withdrawals (not the page or the search) |
 | PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
 | GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit) |
 | GET | `/admin/stats/resellers` | | People pages, paid orders only: `{ totals: { volume, paid }, byId: { <resellerId>: { sales, orders, volume, profit } } }` (this month) |
