@@ -8,6 +8,7 @@ const payoutSchema = new mongoose.Schema(
     amount: { type: Number, required: true, min: 1 }, // pesewas she asked for
     fee: { type: Number, required: true, min: 0 }, // withdrawal fee (a % setting)
     net: { type: Number, required: true }, // what she receives
+    transferFee: { type: Number, default: 0, min: 0 }, // what SENDING it cost Vendly (MoMo/bank charge), logged when sent
     payoutTo: { method: String, network: String, accountName: String, accountNumber: String }, // snapshot
     status: { type: String, enum: ["requested", "sent", "rejected"], default: "requested" },
     reference: { type: String, default: "" },

@@ -50,7 +50,7 @@ export async function adminOverview() {
     const days = fill(start, rows, ["collected", "kept", "orders"]);
     return { collected: sum(days, "collected"), kept: sum(days, "kept"), orders: sum(days, "orders"), days };
   };
-  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), collectedAllTime: all[0]?.collected || 0 };
+  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), collectedAllTime: all[0]?.collected || 0, owed: await owedNow() };
 }
 
 // GET /vendor/overview
@@ -58,16 +58,56 @@ export async function vendorOverview(vendorId: any) {
   const { lastStart, thisStart, nextStart } = months();
   const sums = { paid: { $sum: "$toVendor" }, orders: { $sum: 1 } };
   const match = { vendorId: new mongoose.Types.ObjectId(String(vendorId)) }; // a refund after paying doesn't undo the transfer: owesVendly shows it
-  const [last, now, waiting] = await Promise.all([
+  // Revenue = what its paid orders are worth to the vendor (toVendor), counted when the customer
+  // paid, whether or not Vendly has paid it out yet. Refunded orders drop out.
+  const revenue = (from: Date, to: Date) =>
+    Order.aggregate([
+      { $match: { ...match, ...PAID, paidAt: { $gte: from, $lt: to } } },
+      { $group: { _id: null, revenue: { $sum: "$toVendor" }, orders: { $sum: 1 } } },
+    ]).then((r: any[]) => ({ revenue: r[0]?.revenue || 0, orders: r[0]?.orders || 0 }));
+  const [last, now, waiting, revenueNow, revenueLast] = await Promise.all([
     byDay(match, "vendorPayment.paidAt", lastStart, thisStart, sums),
     byDay(match, "vendorPayment.paidAt", thisStart, nextStart, sums),
     Order.countDocuments({ vendorId, ...PAID, deliveryStatus: "waiting", step: "new" }),
+    revenue(thisStart, nextStart),
+    revenue(lastStart, thisStart),
   ]);
   const month = (start: Date, rows: any[]) => {
     const days = fill(start, rows, ["paid", "orders"]);
     return { paid: sum(days, "paid"), orders: sum(days, "orders"), days };
   };
-  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), toStart: waiting };
+  return {
+    thisMonth: { ...month(thisStart, now), revenue: revenueNow.revenue, revenueOrders: revenueNow.orders },
+    lastMonth: { ...month(lastStart, last), revenue: revenueLast.revenue, revenueOrders: revenueLast.orders },
+    toStart: waiting,
+  };
+}
+
+// What Vendly still has to send out, right now (all time, not one month). Home and Revenue both use it.
+//   vendors   = vendor share of paid orders Vendly hasn't paid yet (asking = the vendor pressed "ask to be paid")
+//   resellers = commission on paid orders (pending + earned) minus withdrawals already sent
+//   riders    = delivery fees Vendly collected on paid orders it delivers that aren't delivered yet
+// Each transfer's fee is unknown until it's sent; logging it lowers what Vendly kept.
+export async function owedNow() {
+  const [vendors, commission, sent, waiting, riders] = await Promise.all([
+    Order.aggregate([
+      { $match: { ...PAID, "vendorPayment.paidAt": null, deliveryStatus: { $ne: "cancelled" } } },
+      { $group: { _id: null, amount: { $sum: "$toVendor" }, orders: { $sum: 1 }, asking: { $sum: { $cond: [{ $eq: ["$step", "asked"] }, 1, 0] } }, askingAmount: { $sum: { $cond: [{ $eq: ["$step", "asked"] }, "$toVendor", 0] } } } },
+    ]),
+    Order.aggregate([{ $match: { ...PAID, personal: { $ne: true } } }, { $group: { _id: null, amount: { $sum: "$resellerProfit" } } }]),
+    Payout.aggregate([{ $match: { status: "sent" } }, { $group: { _id: null, amount: { $sum: "$amount" } } }]),
+    Payout.aggregate([{ $match: { status: "requested" } }, { $group: { _id: null, amount: { $sum: "$amount" }, n: { $sum: 1 } } }]),
+    Order.aggregate([
+      { $match: { ...PAID, "delivery.by": "vendly", deliveryStatus: { $in: ["waiting", "sent"] } } },
+      { $group: { _id: null, amount: { $sum: "$delivery.fee" }, orders: { $sum: 1 } } },
+    ]),
+  ]);
+  const v = vendors[0] || {};
+  return {
+    vendors: { amount: v.amount || 0, orders: v.orders || 0, asking: v.asking || 0, askingAmount: v.askingAmount || 0 },
+    resellers: { amount: (commission[0]?.amount || 0) - (sent[0]?.amount || 0), requested: waiting[0]?.n || 0, requestedAmount: waiting[0]?.amount || 0 },
+    riders: { amount: riders[0]?.amount || 0, orders: riders[0]?.orders || 0 },
+  };
 }
 
 // GET /admin/revenue?month=2026-12: where every cedi customers paid in that month went.
@@ -106,21 +146,23 @@ export async function adminRevenue(month?: string) {
     ]),
     Payout.aggregate([
       { $match: { status: "sent", decidedAt: { $gte: from, $lt: to } } },
-      { $group: { _id: null, fees: { $sum: "$fee" }, sent: { $sum: "$net" } } },
+      { $group: { _id: null, fees: { $sum: "$fee" }, sent: { $sum: "$net" }, transferFees: { $sum: { $ifNull: ["$transferFee", 0] } } } },
     ]),
   ]);
   const l = live[0] || {}, g = gone[0] || {}, p = payouts[0] || {};
   const n = (v: any) => v || 0;
-  const kept = n(l.margin) + n(l.service) - n(l.providerFees) - n(l.transferFees) + n(p.fees)
+  // Kept SO FAR: every fee logged up to now. Transfers not sent yet have no fee yet (see owed).
+  const kept = n(l.margin) + n(l.service) - n(l.providerFees) - n(l.transferFees) + n(p.fees) - n(p.transferFees)
     + n(g.service) - n(g.providerFees);
   return {
     month: `${y}-${String(m).padStart(2, "0")}`,
     orders: n(l.orders), paid: n(l.paid), items: n(l.items), delivery: n(l.delivery), service: n(l.service),
     toVendors: n(l.toVendors), owed: n(l.owed), toResellers: n(l.toResellers), riders: n(l.riders),
     providerFees: n(l.providerFees), transferFees: n(l.transferFees), margin: n(l.margin),
-    withdrawalFees: n(p.fees), payoutsSent: n(p.sent),
+    withdrawalFees: n(p.fees), payoutsSent: n(p.sent), withdrawalTransferFees: n(p.transferFees),
     refunds: { orders: n(g.orders), amount: n(g.refunded), serviceKept: n(g.service) - n(g.providerFees) },
     kept,
+    toSend: await owedNow(), // still to send, right now (all time); "owed" above = this month's unpaid vendor share
     byVendor: byVendor.map((v: any) => ({ vendorId: v._id, name: v.name, sales: v.sales, kept: v.kept, orders: v.orders })),
   };
 }

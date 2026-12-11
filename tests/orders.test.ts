@@ -96,6 +96,10 @@ describe("the journey", () => {
     const list = await techHub.get("/api/v1/vendor/orders?tab=pending");
     const mine = list.body.data.find((o: any) => o.code === order.orderCode);
     expect(mine.customer).toBeNull();
+    // Tab totals are exact over all its orders, page size doesn't matter
+    const one = await techHub.get("/api/v1/vendor/orders?tab=pending&limit=1");
+    expect(one.body.meta.totals.pending.count).toBe(list.body.meta.total);
+    expect(one.body.meta.totals.pending.toVendor).toBe(list.body.data.reduce((t: number, o: any) => t + o.toVendor, 0));
     id = mine.id;
     const res = await techHub.post(`/api/v1/vendor/orders/${id}/start`, { pickup: "12 Oxford Street, Osu" });
     expect(res.body.data.step).toBe("asked");
@@ -245,8 +249,14 @@ describe("Ama's money and withdrawals", () => {
     const list = await admin.get("/api/v1/admin/payouts?status=requested&search=ama");
     const p = list.body.data.find((x: any) => x.id === asked.body.data.id);
     expect(p.liveAvailable).toBe(money.available);
-    const sent = await admin.patch(`/api/v1/admin/payouts/${p.id}`, { status: "sent", reference: "MP2612.9999" });
+    const before = (await admin.get("/api/v1/admin/revenue")).body.data;
+    // Sending it cost Vendly ₵1.00 (the MoMo charge): logged with the send, it lowers what Vendly kept
+    const sent = await admin.patch(`/api/v1/admin/payouts/${p.id}`, { status: "sent", reference: "MP2612.9999", transferFee: 100 });
     expect(sent.body.data.status).toBe("sent");
+    const after = (await admin.get("/api/v1/admin/revenue")).body.data;
+    expect(after.withdrawalTransferFees).toBe(before.withdrawalTransferFees + 100);
+    expect(after.kept).toBe(before.kept + asked.body.data.fee - 100);
+    expect(JSON.stringify((await ama.get("/api/v1/reseller/payouts")).body)).not.toContain("transferFee");
     expect((await ama.get("/api/v1/reseller/money")).body.data.paidOut).toBe(money.available);
   });
 
@@ -287,6 +297,8 @@ describe("home charts", () => {
   it("admin and vendor overviews count this month's orders", async () => {
     expect((await admin.get("/api/v1/admin/overview")).body.data.thisMonth.orders).toBeGreaterThan(0);
     expect((await techHub.get("/api/v1/vendor/overview")).body.data.thisMonth.paid).toBeGreaterThan(0);
+    const vo = (await techHub.get("/api/v1/vendor/overview")).body.data;
+    expect(vo.thisMonth.revenue).toBeGreaterThan(0); // sold this month, paid out or not
   });
 
   it("revenue adds up: customers paid = items + delivery + service fees, split by vendor", async () => {
@@ -297,6 +309,11 @@ describe("home charts", () => {
     expect(r.byVendor.reduce((t: number, v: any) => t + v.kept, 0)).toBe(r.margin);
     expect((await admin.get("/api/v1/admin/revenue?month=2026-13")).status).toBe(400);
     expect((await techHub.get("/api/v1/admin/revenue")).status).toBe(403);
+    // What's still to send: vendors not yet paid, commission not yet withdrawn, riders not yet done
+    expect(r.toSend.vendors.amount).toBeGreaterThanOrEqual(0);
+    expect(r.toSend.resellers.amount).toBeGreaterThanOrEqual(0);
+    const home = (await admin.get("/api/v1/admin/overview")).body.data;
+    expect(home.owed).toEqual(r.toSend);
   });
 });
 
@@ -316,6 +333,11 @@ describe("people pages", () => {
     const mine = (await techHub.get("/api/v1/vendor/stats/resellers")).body.data;
     expect(Object.values(mine.byId).some((x: any) => x.yourSales > 0)).toBe(true);
     expect((await techHub.get("/api/v1/admin/stats/vendors")).status).toBe(403);
+    // Tab counts on complaints and withdrawals are exact counts by status
+    const c = (await admin.get("/api/v1/admin/complaints?limit=1")).body.meta;
+    expect(c.counts.open).toBe(c.open);
+    const p = (await admin.get("/api/v1/admin/payouts?status=requested&limit=1")).body.meta;
+    expect(p.counts.requested).toBe(p.waiting);
     const mySales = (await ama.get("/api/v1/reseller/sales")).body.data;
     expect(mySales.thisMonth.days.length).toBeGreaterThan(27);
   });

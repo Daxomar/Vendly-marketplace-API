@@ -212,14 +212,14 @@ Payout details: the same `payout-banks`, `payout-check` and Paystack check on `P
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | `/vendor/orders?tab=pending\|processing\|delivered\|closed&search=&page=` | | Its orders. `customer` is `null` unless it delivers itself and Vendly has paid it (then first name, masked phone, address) |
+| GET | `/vendor/orders?tab=pending\|processing\|delivered\|closed&search=&page=` | | Its orders. `customer` is `null` unless it delivers itself and Vendly has paid it (then first name, masked phone, address). Same `meta.counts` and `meta.totals` as admin, for its own orders |
 | GET | `/vendor/orders/:id` | | One order |
 | POST | `/vendor/orders/:id/start` | `{ pickup }` | new → asked: starts it and asks Vendly to be paid |
 | POST | `/vendor/orders/:id/cant-fulfil` | `{ reason }` | Cancels before Vendly pays. The customer is refunded minus the service fee |
 | POST | `/vendor/orders/:id/sent`, `/delivered` | | Only orders it delivers itself, after Vendly paid it |
 | GET | `/vendor/payments` | | `waiting`, `paidThisMonth`, `paidAllTime`, `history` |
 
-| GET | `/vendor/overview` | | Home chart: `thisMonth`/`lastMonth` `{ paid, orders, days[] }`, `toStart` (orders waiting for it) |
+| GET | `/vendor/overview` | | Home: `thisMonth`/`lastMonth` `{ paid, orders, days[], revenue, revenueOrders }` (paid = what Vendly paid out, by payment date; revenue = toVendor of its paid orders, by the customer's payment date, paid out or not), `toStart` (orders waiting for it) |
 | GET | `/vendor/delivery` | | `canManage`, and each place: `isOn`, `vendlyPrice`, `ownPrice`, `ownPriceStatus`, `by` (who delivers), `price` |
 | PATCH | `/vendor/delivery/:locationId` | `{ isOn?, ownPrice? }` | Only when `canManage` (else `403 DELIVERY_LOCKED`). An own price waits for the admin; `ownPrice: null` withdraws it |
 
@@ -256,7 +256,7 @@ and hand the account over later.
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab. `search` = order code (or part), customer phone or order id |
+| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab and `meta.totals` per tab `{ count, paid, toVendor }` over ALL orders (not the page, not the search), so tabs and summary cards are exact. `search` = order code (or part), customer phone or order id |
 | GET | `/admin/orders/payment-requests` | | Orders waiting for the vendor to be paid, oldest first, with payout details |
 | POST | `/admin/orders/pay-vendor` | `{ orderIds, method, reference, fee?, note?, confirmedByPhone }` | Marks them vendor_paid. One vendor per batch |
 | GET | `/admin/orders/:id` | | One order, with the customer |
@@ -266,23 +266,23 @@ and hand the account over later.
 | GET | `/admin/vendor-refunds` | | Refunded orders whose vendor still owes Vendly (`vendorRefund.owed`, not paid back) |
 | POST | `/admin/orders/:id/vendor-paid-back` | `{ reference }` | The vendor returned the money (and took its product back) |
 | POST | `/admin/orders/:id/hold` | `{ held }` | Holds the reseller's profit on a delivered order |
-| GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open` |
+| GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open`, and `meta.counts` per status over all complaints (not the page or the search) |
 | PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |
 | GET, POST | `/admin/delivery-locations` | `{ name, covers?, note?, price, isActive? }` | Places and prices |
 | PATCH | `/admin/delivery-locations/:id` | any of those | Past orders keep the price they paid |
 | GET | `/admin/delivery-requests` | | Vendors' own prices waiting |
 | PATCH | `/admin/delivery-requests/:id` | `{ approve }` | Approved: the vendor delivers there itself, at its price |
 | PATCH | `/admin/vendors/:vendorId/delivery-access` | `{ canManageDelivery }` | Lets a vendor switch places and ask for prices |
-| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting` |
-| PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
-| GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit) |
+| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting`, and `meta.counts` and `meta.amounts` (sum asked) per status over all withdrawals (not the page or the search) |
+| PATCH | `/admin/payouts/:id` | `{ status: "sent", reference, transferFee? }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent. `transferFee` = what sending it cost Vendly (pesewas); it lowers Revenue's `kept`. Admins see it in the list; resellers never do |
+| GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit), `owed` = what's still to send right now (same as Revenue's `toSend`). `kept` per order = margin + service fee − Paystack fee − vendor transfer fee logged |
 | GET | `/admin/stats/resellers` | | People pages, paid orders only: `{ totals: { volume, paid }, byId: { <resellerId>: { sales, orders, volume, profit } } }` (this month) |
 | GET | `/admin/stats/resellers/:resellerId` | | One reseller: `{ volume, orders, customers, repeat, risk (% unpaid checkouts), daysSince, topSelling[], recentOrders[{ code, title, total, paidAt, status }], payouts[{ amount, net, status, createdAt, decidedAt }], thisMonth, lastMonth: { earned, sales, orders, days[] } }` |
 | GET | `/admin/stats/vendors` | | `byId: { <vendorId>: { sales, orders, volume, owed, paidThisMonth, paidOrdersThisMonth, keptThisMonth } }` |
 | GET | `/admin/stats/vendors/:vendorId/best-sellers` | | Its 5 best products this month: `[{ name, photo, sold, total }]` |
 | GET | `/reseller/sales` | | Her Home chart: `{ thisMonth, lastMonth: { earned, sales, orders, days: [{ day, earned, sales, orders }] } }`, paid orders only |
 | GET | `/vendor/stats/resellers` | | Per reseller, this vendor's paid orders this month: `byId: { <resellerId>: { sales, orders, yourSales } }` |
-| GET | `/admin/revenue` | `?month=YYYY-MM` (default this month) | Where every cedi customers paid went: `{ orders, paid, items, delivery, service, toVendors, owed, toResellers, riders, providerFees, transferFees, margin, withdrawalFees, payoutsSent, refunds: { orders, amount, serviceKept }, kept, byVendor: [{ vendorId, name, sales, kept, orders }] }`. Live orders only (paid, not refunded or cancelled). kept = margin + service fees − Paystack fees − transfer fees + withdrawal fees (+ service fees left by refunds) |
+| GET | `/admin/revenue` | `?month=YYYY-MM` (default this month) | Where every cedi customers paid went: `{ orders, paid, items, delivery, service, toVendors, owed, toResellers, riders, providerFees, transferFees, margin, withdrawalFees, payoutsSent, refunds: { orders, amount, serviceKept }, kept, byVendor: [{ vendorId, name, sales, kept, orders }] }`. Live orders only (paid, not refunded or cancelled). kept = margin + service fees − Paystack fees − transfer fees + withdrawal fees (+ service fees left by refunds). Also `withdrawalTransferFees` (logged cost of sending withdrawals, subtracted from `kept`: kept = so far, after every fee logged) and `toSend` = what's still to send right now, all time: `{ vendors: { amount, orders, asking, askingAmount }, resellers: { amount, requested, requestedAmount }, riders: { amount, orders } }` |
 
 ### The first admin on a new server
 

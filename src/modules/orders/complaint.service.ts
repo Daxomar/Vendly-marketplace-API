@@ -39,7 +39,10 @@ export async function listComplaints(query: { status?: string; search?: string; 
     Complaint.countDocuments(filter),
     Complaint.countDocuments({ status: "open" }),
   ]);
-  return { items, meta: { page: query.page, limit: query.limit, total, open } };
+  // Exact count per status over ALL complaints (not the page, not the search), for the tabs
+  const byStatus = await Complaint.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]);
+  const counts = { open: 0, resolved: 0, rejected: 0, ...Object.fromEntries(byStatus.map((r: any) => [r._id, r.n])) };
+  return { items, meta: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit), open, counts } };
 }
 
 // PATCH /admin/complaints/:id { status: resolved|rejected, resolution }
