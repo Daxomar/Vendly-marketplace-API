@@ -219,7 +219,7 @@ Payout details: the same `payout-banks`, `payout-check` and Paystack check on `P
 | POST | `/vendor/orders/:id/sent`, `/delivered` | | Only orders it delivers itself, after Vendly paid it |
 | GET | `/vendor/payments` | | `waiting`, `paidThisMonth`, `paidAllTime`, `history` |
 
-| GET | `/vendor/overview` | | Home chart: `thisMonth`/`lastMonth` `{ paid, orders, days[] }`, `toStart` (orders waiting for it) |
+| GET | `/vendor/overview` | | Home: `thisMonth`/`lastMonth` `{ paid, orders, days[], revenue, revenueOrders }` (paid = what Vendly paid out, by payment date; revenue = toVendor of its paid orders, by the customer's payment date, paid out or not), `toStart` (orders waiting for it) |
 | GET | `/vendor/delivery` | | `canManage`, and each place: `isOn`, `vendlyPrice`, `ownPrice`, `ownPriceStatus`, `by` (who delivers), `price` |
 | PATCH | `/vendor/delivery/:locationId` | `{ isOn?, ownPrice? }` | Only when `canManage` (else `403 DELIVERY_LOCKED`). An own price waits for the admin; `ownPrice: null` withdraws it |
 

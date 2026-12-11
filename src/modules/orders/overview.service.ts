@@ -58,16 +58,29 @@ export async function vendorOverview(vendorId: any) {
   const { lastStart, thisStart, nextStart } = months();
   const sums = { paid: { $sum: "$toVendor" }, orders: { $sum: 1 } };
   const match = { vendorId: new mongoose.Types.ObjectId(String(vendorId)) }; // a refund after paying doesn't undo the transfer: owesVendly shows it
-  const [last, now, waiting] = await Promise.all([
+  // Revenue = what its paid orders are worth to the vendor (toVendor), counted when the customer
+  // paid, whether or not Vendly has paid it out yet. Refunded orders drop out.
+  const revenue = (from: Date, to: Date) =>
+    Order.aggregate([
+      { $match: { ...match, ...PAID, paidAt: { $gte: from, $lt: to } } },
+      { $group: { _id: null, revenue: { $sum: "$toVendor" }, orders: { $sum: 1 } } },
+    ]).then((r: any[]) => ({ revenue: r[0]?.revenue || 0, orders: r[0]?.orders || 0 }));
+  const [last, now, waiting, revenueNow, revenueLast] = await Promise.all([
     byDay(match, "vendorPayment.paidAt", lastStart, thisStart, sums),
     byDay(match, "vendorPayment.paidAt", thisStart, nextStart, sums),
     Order.countDocuments({ vendorId, ...PAID, deliveryStatus: "waiting", step: "new" }),
+    revenue(thisStart, nextStart),
+    revenue(lastStart, thisStart),
   ]);
   const month = (start: Date, rows: any[]) => {
     const days = fill(start, rows, ["paid", "orders"]);
     return { paid: sum(days, "paid"), orders: sum(days, "orders"), days };
   };
-  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), toStart: waiting };
+  return {
+    thisMonth: { ...month(thisStart, now), revenue: revenueNow.revenue, revenueOrders: revenueNow.orders },
+    lastMonth: { ...month(lastStart, last), revenue: revenueLast.revenue, revenueOrders: revenueLast.orders },
+    toStart: waiting,
+  };
 }
 
 // GET /admin/revenue?month=2026-12: where every cedi customers paid in that month went.

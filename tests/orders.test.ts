@@ -291,6 +291,8 @@ describe("home charts", () => {
   it("admin and vendor overviews count this month's orders", async () => {
     expect((await admin.get("/api/v1/admin/overview")).body.data.thisMonth.orders).toBeGreaterThan(0);
     expect((await techHub.get("/api/v1/vendor/overview")).body.data.thisMonth.paid).toBeGreaterThan(0);
+    const vo = (await techHub.get("/api/v1/vendor/overview")).body.data;
+    expect(vo.thisMonth.revenue).toBeGreaterThan(0); // sold this month, paid out or not
   });
 
   it("revenue adds up: customers paid = items + delivery + service fees, split by vendor", async () => {
