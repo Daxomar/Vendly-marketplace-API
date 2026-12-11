@@ -1988,6 +1988,32 @@
           }
         },
         {
+          "name": "My resellers' sales this month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendor/stats/resellers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor",
+                "stats",
+                "resellers"
+              ]
+            },
+            "description": "Per reseller (byId): paid orders and what TechHub got from them this month."
+          }
+        },
+        {
           "name": "Delivery places (saves locationId)",
           "event": [
             {
@@ -4074,6 +4100,113 @@
               ]
             },
             "description": "Where every cedi customers paid went: items, delivery, service fees; to vendors (and still owed), resellers, riders, Paystack, transfer fees; withdrawal fees kept; refunds; what Vendly kept, by vendor."
+          }
+        },
+        {
+          "name": "People: resellers this month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats/resellers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "stats",
+                "resellers"
+              ]
+            },
+            "description": "Per reseller (byId): sales, orders, volume, profit this month; totals: volume and withdrawals sent."
+          }
+        },
+        {
+          "name": "People: one reseller (uses resellerId)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats/resellers/{{resellerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "stats",
+                "resellers",
+                "{{resellerId}}"
+              ]
+            },
+            "description": "Volume, customers, repeat buyers, unpaid share, days since last order, best sellers, recent orders, withdrawals, daily chart."
+          }
+        },
+        {
+          "name": "People: vendors",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats/vendors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "stats",
+                "vendors"
+              ]
+            },
+            "description": "Per vendor (byId): orders and volume this month, owed now, paid this month, Vendly kept."
+          }
+        },
+        {
+          "name": "People: a vendor's best sellers (uses vendorId)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats/vendors/{{vendorId}}/best-sellers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "stats",
+                "vendors",
+                "{{vendorId}}",
+                "best-sellers"
+              ]
+            },
+            "description": "Its five best products this month."
           }
         },
         {

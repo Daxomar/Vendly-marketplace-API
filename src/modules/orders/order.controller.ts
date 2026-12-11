@@ -7,6 +7,7 @@ import * as journey from "./journey.service.js";
 import * as complaints from "./complaint.service.js";
 import * as delivery from "./delivery.service.js";
 import * as money from "../payouts/money.service.js";
+import * as people from "./people.service.js";
 import * as overview from "./overview.service.js";
 import { ok, created } from "../../utils/respond.js";
 
@@ -180,4 +181,21 @@ export async function adminRevenue(req: Request, res: Response) {
 }
 export async function vendorOverview(req: Request, res: Response) {
   ok(res, await overview.vendorOverview(req.vendor._id));
+}
+
+// People pages: sales numbers from paid orders
+export async function resellerStats(_req: Request, res: Response) {
+  ok(res, await people.resellerStats());
+}
+export async function resellerDetailStats(req: Request, res: Response) {
+  ok(res, await people.resellerDetail(v(req).params.resellerId));
+}
+export async function vendorStats(_req: Request, res: Response) {
+  ok(res, await people.vendorStats());
+}
+export async function vendorBestSellers(req: Request, res: Response) {
+  ok(res, await people.vendorBestSellers(v(req).params.vendorId));
+}
+export async function vendorResellerStats(req: Request, res: Response) {
+  ok(res, await people.vendorResellerStats(req.vendor._id));
 }

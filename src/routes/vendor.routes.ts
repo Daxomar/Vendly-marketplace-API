@@ -73,6 +73,7 @@ router.post("/orders/:id/cant-fulfil", validate({ params: orderV.orderIdParamsSc
 router.post("/orders/:id/sent", validate({ params: orderV.orderIdParamsSchema }), orderController.vendorSent);
 router.post("/orders/:id/delivered", validate({ params: orderV.orderIdParamsSchema }), orderController.vendorDelivered);
 router.get("/payments", orderController.vendorPayments);
+router.get("/stats/resellers", orderController.vendorResellerStats);
 router.get("/overview", orderController.vendorOverview);
 
 // Delivery: places, on/off and own-price requests (only once Vendly lets this vendor manage it)

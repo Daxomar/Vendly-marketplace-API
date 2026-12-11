@@ -95,6 +95,11 @@ router.patch("/settings", validate({ body: updateSettingsSchema }), settingsCont
 
 // Home chart: this month and last month from real orders
 router.get("/overview", orderController.adminOverview);
+// People pages: sales numbers from paid orders
+router.get("/stats/resellers", orderController.resellerStats);
+router.get("/stats/resellers/:resellerId", validate({ params: orderV.resellerIdParamsSchema }), orderController.resellerDetailStats);
+router.get("/stats/vendors", orderController.vendorStats);
+router.get("/stats/vendors/:vendorId/best-sellers", validate({ params: orderV.vendorIdParamsSchema }), orderController.vendorBestSellers);
 router.get("/revenue", validate({ query: orderV.revenueQuerySchema }), orderController.adminRevenue);
 
 // ── Orders (Stage 4): every order, the vendor payment step, sent / delivered, refunds ──
