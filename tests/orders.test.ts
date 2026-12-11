@@ -249,8 +249,14 @@ describe("Ama's money and withdrawals", () => {
     const list = await admin.get("/api/v1/admin/payouts?status=requested&search=ama");
     const p = list.body.data.find((x: any) => x.id === asked.body.data.id);
     expect(p.liveAvailable).toBe(money.available);
-    const sent = await admin.patch(`/api/v1/admin/payouts/${p.id}`, { status: "sent", reference: "MP2612.9999" });
+    const before = (await admin.get("/api/v1/admin/revenue")).body.data;
+    // Sending it cost Vendly ₵1.00 (the MoMo charge): logged with the send, it lowers what Vendly kept
+    const sent = await admin.patch(`/api/v1/admin/payouts/${p.id}`, { status: "sent", reference: "MP2612.9999", transferFee: 100 });
     expect(sent.body.data.status).toBe("sent");
+    const after = (await admin.get("/api/v1/admin/revenue")).body.data;
+    expect(after.withdrawalTransferFees).toBe(before.withdrawalTransferFees + 100);
+    expect(after.kept).toBe(before.kept + asked.body.data.fee - 100);
+    expect(JSON.stringify((await ama.get("/api/v1/reseller/payouts")).body)).not.toContain("transferFee");
     expect((await ama.get("/api/v1/reseller/money")).body.data.paidOut).toBe(money.available);
   });
 
@@ -303,6 +309,11 @@ describe("home charts", () => {
     expect(r.byVendor.reduce((t: number, v: any) => t + v.kept, 0)).toBe(r.margin);
     expect((await admin.get("/api/v1/admin/revenue?month=2026-13")).status).toBe(400);
     expect((await techHub.get("/api/v1/admin/revenue")).status).toBe(403);
+    // What's still to send: vendors not yet paid, commission not yet withdrawn, riders not yet done
+    expect(r.toSend.vendors.amount).toBeGreaterThanOrEqual(0);
+    expect(r.toSend.resellers.amount).toBeGreaterThanOrEqual(0);
+    const home = (await admin.get("/api/v1/admin/overview")).body.data;
+    expect(home.owed).toEqual(r.toSend);
   });
 });
 

@@ -89,7 +89,7 @@ export const payoutsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 export const decidePayoutSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("sent"), reference: z.string().trim().min(3).max(100) }),
+  z.object({ status: z.literal("sent"), reference: z.string().trim().min(3).max(100), transferFee: pesewas.optional() }), // transferFee: what sending it cost Vendly
   z.object({ status: z.literal("rejected"), reason: z.string().trim().min(3).max(300) }),
 ]);
 
