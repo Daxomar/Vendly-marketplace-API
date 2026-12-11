@@ -316,5 +316,7 @@ describe("people pages", () => {
     const mine = (await techHub.get("/api/v1/vendor/stats/resellers")).body.data;
     expect(Object.values(mine.byId).some((x: any) => x.yourSales > 0)).toBe(true);
     expect((await techHub.get("/api/v1/admin/stats/vendors")).status).toBe(403);
+    const mySales = (await ama.get("/api/v1/reseller/sales")).body.data;
+    expect(mySales.thisMonth.days.length).toBeGreaterThan(27);
   });
 });

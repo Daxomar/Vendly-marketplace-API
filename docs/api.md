@@ -280,6 +280,7 @@ and hand the account over later.
 | GET | `/admin/stats/resellers/:resellerId` | | One reseller: `{ volume, orders, customers, repeat, risk (% unpaid checkouts), daysSince, topSelling[], recentOrders[{ code, title, total, paidAt, status }], payouts[{ amount, net, status, createdAt, decidedAt }], thisMonth, lastMonth: { earned, sales, orders, days[] } }` |
 | GET | `/admin/stats/vendors` | | `byId: { <vendorId>: { sales, orders, volume, owed, paidThisMonth, paidOrdersThisMonth, keptThisMonth } }` |
 | GET | `/admin/stats/vendors/:vendorId/best-sellers` | | Its 5 best products this month: `[{ name, photo, sold, total }]` |
+| GET | `/reseller/sales` | | Her Home chart: `{ thisMonth, lastMonth: { earned, sales, orders, days: [{ day, earned, sales, orders }] } }`, paid orders only |
 | GET | `/vendor/stats/resellers` | | Per reseller, this vendor's paid orders this month: `byId: { <resellerId>: { sales, orders, yourSales } }` |
 | GET | `/admin/revenue` | `?month=YYYY-MM` (default this month) | Where every cedi customers paid went: `{ orders, paid, items, delivery, service, toVendors, owed, toResellers, riders, providerFees, transferFees, margin, withdrawalFees, payoutsSent, refunds: { orders, amount, serviceKept }, kept, byVendor: [{ vendorId, name, sales, kept, orders }] }`. Live orders only (paid, not refunded or cancelled). kept = margin + service fees − Paystack fees − transfer fees + withdrawal fees (+ service fees left by refunds) |
 

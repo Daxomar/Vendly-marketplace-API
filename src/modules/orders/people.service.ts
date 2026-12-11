@@ -144,3 +144,10 @@ export async function vendorResellerStats(vendorId: any) {
   ]);
   return { byId: keyed(rows) };
 }
+
+// GET /reseller/sales: her own daily chart (commission per day, this month and last), same numbers
+// as the admin sees on her page. Paid orders only.
+export async function mySales(resellerId: any) {
+  const d = await resellerDetail(String(resellerId));
+  return { thisMonth: d.thisMonth, lastMonth: d.lastMonth };
+}

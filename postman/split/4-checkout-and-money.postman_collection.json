@@ -977,6 +977,31 @@
           }
         },
         {
+          "name": "My sales chart (Home)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reseller/sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reseller",
+                "sales"
+              ]
+            },
+            "description": "Commission, sales and orders per day, this month and last. Paid orders only."
+          }
+        },
+        {
           "name": "Withdraw (saves payoutId)",
           "event": [
             {

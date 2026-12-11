@@ -199,3 +199,6 @@ export async function vendorBestSellers(req: Request, res: Response) {
 export async function vendorResellerStats(req: Request, res: Response) {
   ok(res, await people.vendorResellerStats(req.vendor._id));
 }
+export async function mySales(req: Request, res: Response) {
+  ok(res, await people.mySales(req.reseller._id));
+}

@@ -90,6 +90,7 @@ router.get(
 );
 
 // ── Money (Stage 4): live balances, withdrawals, her orders ──
+router.get("/sales", orderController.mySales); // Home chart
 router.get("/money", orderController.resellerMoney);
 router.get("/payouts", orderController.resellerPayouts);
 router.post("/payouts", validate({ body: orderV.payoutRequestSchema }), orderController.requestPayout);
