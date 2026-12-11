@@ -320,6 +320,11 @@ describe("people pages", () => {
     const mine = (await techHub.get("/api/v1/vendor/stats/resellers")).body.data;
     expect(Object.values(mine.byId).some((x: any) => x.yourSales > 0)).toBe(true);
     expect((await techHub.get("/api/v1/admin/stats/vendors")).status).toBe(403);
+    // Tab counts on complaints and withdrawals are exact counts by status
+    const c = (await admin.get("/api/v1/admin/complaints?limit=1")).body.meta;
+    expect(c.counts.open).toBe(c.open);
+    const p = (await admin.get("/api/v1/admin/payouts?status=requested&limit=1")).body.meta;
+    expect(p.counts.requested).toBe(p.waiting);
     const mySales = (await ama.get("/api/v1/reseller/sales")).body.data;
     expect(mySales.thisMonth.days.length).toBeGreaterThan(27);
   });

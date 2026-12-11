@@ -266,14 +266,14 @@ and hand the account over later.
 | GET | `/admin/vendor-refunds` | | Refunded orders whose vendor still owes Vendly (`vendorRefund.owed`, not paid back) |
 | POST | `/admin/orders/:id/vendor-paid-back` | `{ reference }` | The vendor returned the money (and took its product back) |
 | POST | `/admin/orders/:id/hold` | `{ held }` | Holds the reseller's profit on a delivered order |
-| GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open` |
+| GET | `/admin/complaints?status=open\|resolved\|rejected&search=` | | With the order; `meta.open`, and `meta.counts` per status over all complaints (not the page or the search) |
 | PATCH | `/admin/complaints/:id` | `{ status: resolved\|rejected, resolution }` | The customer sees the resolution on her order page |
 | GET, POST | `/admin/delivery-locations` | `{ name, covers?, note?, price, isActive? }` | Places and prices |
 | PATCH | `/admin/delivery-locations/:id` | any of those | Past orders keep the price they paid |
 | GET | `/admin/delivery-requests` | | Vendors' own prices waiting |
 | PATCH | `/admin/delivery-requests/:id` | `{ approve }` | Approved: the vendor delivers there itself, at its price |
 | PATCH | `/admin/vendors/:vendorId/delivery-access` | `{ canManageDelivery }` | Lets a vendor switch places and ask for prices |
-| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting` |
+| GET | `/admin/payouts?status=requested\|sent\|rejected&search=` | | Withdrawals with the reseller (`name`, `resellerCode`, `stores`) and `liveAvailable` (her balance, this request included). `meta.waiting`, and `meta.counts` per status over all withdrawals (not the page or the search) |
 | PATCH | `/admin/payouts/:id` | `{ status: "sent", reference }` or `{ status: "rejected", reason }` | Payouts are Manual: send the MoMo, then mark it sent |
 | GET | `/admin/overview` | | Home chart from real orders: `thisMonth`/`lastMonth` `{ collected, kept, orders, days[] }`, `collectedAllTime` (for the Paystack Starter limit) |
 | GET | `/admin/stats/resellers` | | People pages, paid orders only: `{ totals: { volume, paid }, byId: { <resellerId>: { sales, orders, volume, profit } } }` (this month) |
