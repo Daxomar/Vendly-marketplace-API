@@ -96,6 +96,10 @@ describe("the journey", () => {
     const list = await techHub.get("/api/v1/vendor/orders?tab=pending");
     const mine = list.body.data.find((o: any) => o.code === order.orderCode);
     expect(mine.customer).toBeNull();
+    // Tab totals are exact over all its orders, page size doesn't matter
+    const one = await techHub.get("/api/v1/vendor/orders?tab=pending&limit=1");
+    expect(one.body.meta.totals.pending.count).toBe(list.body.meta.total);
+    expect(one.body.meta.totals.pending.toVendor).toBe(list.body.data.reduce((t: number, o: any) => t + o.toVendor, 0));
     id = mine.id;
     const res = await techHub.post(`/api/v1/vendor/orders/${id}/start`, { pickup: "12 Oxford Street, Osu" });
     expect(res.body.data.step).toBe("asked");

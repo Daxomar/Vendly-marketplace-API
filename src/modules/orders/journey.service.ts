@@ -5,6 +5,7 @@
 //   (deliveryStatus cancelled). Refunded after the vendor was paid → vendorRefund.owed.
 // Every move is one conditional update: it only happens from the right state, so a double click
 // or two admins at once can't move an order twice.
+import mongoose from "mongoose";
 import crypto from "node:crypto";
 import { Order, Variant, VendorProfile } from "../../models/index.js";
 import { badRequest, conflict, notFound } from "../../utils/AppError.js";
@@ -31,6 +32,10 @@ async function move(filter: object, update: object | object[], notAllowed: strin
 }
 
 // ── Lists ──
+// Aggregations don't turn id strings into ObjectIds the way find() does, so do it here
+const asIds = (scope: any) =>
+  Object.fromEntries(Object.entries(scope).map(([k, v]) => [k, /Id$/.test(k) ? new mongoose.Types.ObjectId(String(v)) : v]));
+
 // Admin: every order. Vendor: their own (scope = { vendorId }). Reseller: hers (scope = { resellerId }).
 export async function listOrders(scope: object, query: { tab: string; search?: string; page: number; limit: number }) {
   const filter: any = { ...scope, ...(TABS[query.tab] || TABS.pending) };
@@ -43,12 +48,25 @@ export async function listOrders(scope: object, query: { tab: string; search?: s
       ...(/^[a-f0-9]{24}$/i.test(q) ? [{ _id: q }] : []),
     ];
   }
-  const [items, total, counts] = await Promise.all([
+  const [items, total, tabTotals] = await Promise.all([
     Order.find(filter).sort({ paidAt: -1, createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).populate("vendorId", "businessName").lean(),
     Order.countDocuments(filter),
-    Promise.all(Object.entries(TABS).map(async ([tab, f]) => [tab, await Order.countDocuments({ ...scope, ...f })])),
+    // Exact per-tab totals over ALL of this viewer's orders (not just this page, and not the search):
+    // how many, what customers paid, and the vendors' share. The tabs and summary cards use these.
+    Promise.all(Object.entries(TABS).map(async ([tab, f]) => {
+      const [r] = await Order.aggregate([
+        { $match: { ...asIds(scope), ...f } },
+        { $group: { _id: null, count: { $sum: 1 }, paid: { $sum: "$total" }, toVendor: { $sum: "$toVendor" } } },
+      ]);
+      return [tab, { count: r?.count || 0, paid: r?.paid || 0, toVendor: r?.toVendor || 0 }];
+    })),
   ]);
-  return { items: items.map((o: any) => ({ ...o, status: orderStatus(o) })), meta: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit), counts: Object.fromEntries(counts) } };
+  const totals = Object.fromEntries(tabTotals);
+  const counts = Object.fromEntries(Object.entries(totals).map(([tab, t]: any) => [tab, t.count]));
+  return {
+    items: items.map((o: any) => ({ ...o, status: orderStatus(o) })),
+    meta: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit), counts, totals },
+  };
 }
 
 export async function getOrder(scope: object, id: string) {

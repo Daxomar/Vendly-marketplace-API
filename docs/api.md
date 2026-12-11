@@ -212,7 +212,7 @@ Payout details: the same `payout-banks`, `payout-check` and Paystack check on `P
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | `/vendor/orders?tab=pending\|processing\|delivered\|closed&search=&page=` | | Its orders. `customer` is `null` unless it delivers itself and Vendly has paid it (then first name, masked phone, address) |
+| GET | `/vendor/orders?tab=pending\|processing\|delivered\|closed&search=&page=` | | Its orders. `customer` is `null` unless it delivers itself and Vendly has paid it (then first name, masked phone, address). Same `meta.counts` and `meta.totals` as admin, for its own orders |
 | GET | `/vendor/orders/:id` | | One order |
 | POST | `/vendor/orders/:id/start` | `{ pickup }` | new → asked: starts it and asks Vendly to be paid |
 | POST | `/vendor/orders/:id/cant-fulfil` | `{ reason }` | Cancels before Vendly pays. The customer is refunded minus the service fee |
@@ -256,7 +256,7 @@ and hand the account over later.
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab. `search` = order code (or part), customer phone or order id |
+| GET | `/admin/orders?tab=&search=&page=` | | Every order; `meta.counts` per tab and `meta.totals` per tab `{ count, paid, toVendor }` over ALL orders (not the page, not the search), so tabs and summary cards are exact. `search` = order code (or part), customer phone or order id |
 | GET | `/admin/orders/payment-requests` | | Orders waiting for the vendor to be paid, oldest first, with payout details |
 | POST | `/admin/orders/pay-vendor` | `{ orderIds, method, reference, fee?, note?, confirmedByPhone }` | Marks them vendor_paid. One vendor per batch |
 | GET | `/admin/orders/:id` | | One order, with the customer |
