@@ -314,6 +314,11 @@ describe("home charts", () => {
     expect(r.toSend.resellers.amount).toBeGreaterThanOrEqual(0);
     const home = (await admin.get("/api/v1/admin/overview")).body.data;
     expect(home.owed).toEqual(r.toSend);
+    // All time: everything since the first order, the same rules; Home's cards use the same numbers
+    const all = (await admin.get("/api/v1/admin/revenue?month=all")).body.data;
+    expect(all.month).toBe("all");
+    expect(all.paid).toBeGreaterThanOrEqual(r.paid);
+    expect(home.allTime).toEqual({ sales: all.paid, orders: all.orders, profit: all.kept });
   });
 });
 

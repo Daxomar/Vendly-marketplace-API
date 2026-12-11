@@ -50,7 +50,12 @@ export async function adminOverview() {
     const days = fill(start, rows, ["collected", "kept", "orders"]);
     return { collected: sum(days, "collected"), kept: sum(days, "kept"), orders: sum(days, "orders"), days };
   };
-  return { thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), collectedAllTime: all[0]?.collected || 0, owed: await owedNow() };
+  // All time, for the Home cards: the same numbers and rules as Revenue → All time
+  const everything = await adminRevenue("all");
+  return {
+    thisMonth: month(thisStart, now), lastMonth: month(lastStart, last), collectedAllTime: all[0]?.collected || 0, owed: everything.toSend,
+    allTime: { sales: everything.paid, orders: everything.orders, profit: everything.kept },
+  };
 }
 
 // GET /vendor/overview
@@ -114,10 +119,13 @@ export async function owedNow() {
 // Counted: paymentStatus "success" only. Refunds return everything but the service fee,
 // so a refunded order still leaves its service fee (and Paystack's fee) behind.
 // kept = Vendly's margin + (service fees − Paystack fees) − transfer fees + withdrawal fees.
+// month = "2026-12" for one month, or "all" for everything since the first order.
 export async function adminRevenue(month?: string) {
-  const [y, m] = month ? month.split("-").map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
+  const all = month === "all";
+  const [y, m] = month && !all ? month.split("-").map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
   const from = new Date(y, m - 1, 1), to = new Date(y, m, 1);
-  const inMonth = { paidAt: { $gte: from, $lt: to } };
+  const inMonth = all ? { paidAt: { $ne: null } } : { paidAt: { $gte: from, $lt: to } };
+  const decidedIn = all ? {} : { decidedAt: { $gte: from, $lt: to } };
 
   const [live, gone, byVendor, payouts] = await Promise.all([
     Order.aggregate([
@@ -145,7 +153,7 @@ export async function adminRevenue(month?: string) {
       { $sort: { kept: -1 } },
     ]),
     Payout.aggregate([
-      { $match: { status: "sent", decidedAt: { $gte: from, $lt: to } } },
+      { $match: { status: "sent", ...decidedIn } },
       { $group: { _id: null, fees: { $sum: "$fee" }, sent: { $sum: "$net" }, transferFees: { $sum: { $ifNull: ["$transferFee", 0] } } } },
     ]),
   ]);
@@ -155,7 +163,7 @@ export async function adminRevenue(month?: string) {
   const kept = n(l.margin) + n(l.service) - n(l.providerFees) - n(l.transferFees) + n(p.fees) - n(p.transferFees)
     + n(g.service) - n(g.providerFees);
   return {
-    month: `${y}-${String(m).padStart(2, "0")}`,
+    month: all ? "all" : `${y}-${String(m).padStart(2, "0")}`,
     orders: n(l.orders), paid: n(l.paid), items: n(l.items), delivery: n(l.delivery), service: n(l.service),
     toVendors: n(l.toVendors), owed: n(l.owed), toResellers: n(l.toResellers), riders: n(l.riders),
     providerFees: n(l.providerFees), transferFees: n(l.transferFees), margin: n(l.margin),
